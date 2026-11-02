@@ -411,8 +411,8 @@ importers:
         version: 1.7.4
     devDependencies:
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-5
       rollup-earliest:
         specifier: npm:rollup@2.0.0
         version: rollup@2.0.0
