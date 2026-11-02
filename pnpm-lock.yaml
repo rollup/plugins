@@ -98,13 +98,13 @@ importers:
     devDependencies:
       '@rollup/plugin-node-resolve':
         specifier: ^15.0.0
-        version: 15.0.0(rollup@4.68.9)
+        version: 15.0.0(rollup@5.0.0-5)
       del-cli:
         specifier: ^5.0.0
         version: 5.0.0
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-5
       rollup-earliest:
         specifier: npm:rollup@4.0.0
         version: rollup@4.0.0
