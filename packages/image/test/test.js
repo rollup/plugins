@@ -6,6 +6,8 @@ const image = require('..');
 
 process.chdir(__dirname);
 
+const [rollupMajor] = rollup.VERSION.split('.').map(Number);
+
 test('imports an image', async () => {
   const bundle = await rollup.rollup({
     input: 'fixtures/image.js',
@@ -45,6 +47,15 @@ test('imports an svg for dom, encodes for url', async () => {
   const bundle = await rollup.rollup({
     input: 'fixtures/svg.js',
     plugins: [image({ dom: true })]
+  });
+
+  expect(await getCode(bundle)).toMatchSnapshot();
+});
+
+test.skipIf(rollupMajor < 5)('loads images imported with import attributes', async () => {
+  const bundle = await rollup.rollup({
+    input: 'fixtures/svg-with-type.js',
+    plugins: [image({ include: '**/*.svg', exclude: /attributes/ })]
   });
 
   expect(await getCode(bundle)).toMatchSnapshot();
