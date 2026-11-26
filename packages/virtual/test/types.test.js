@@ -10,14 +10,15 @@ const modes = [
 function diagnostics(fixture, module, moduleResolution) {
   const program = ts.createProgram([path.join(__dirname, 'fixtures', 'types', fixture)], {
     esModuleInterop: true,
-    // The rollup type declarations reference Symbol.asyncDispose, which requires the disposable lib.
+    // The rollup type declarations reference Symbol.asyncDispose and Buffer, which require the
+    // disposable lib and the node types.
     lib: ['lib.es2019.d.ts', 'lib.esnext.disposable.d.ts'],
     module,
     moduleResolution,
     noEmit: true,
     strict: true,
     target: ts.ScriptTarget.ES2019,
-    types: []
+    types: ['node']
   });
 
   return ts
