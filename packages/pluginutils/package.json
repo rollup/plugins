@@ -54,7 +54,7 @@
     "utils"
   ],
   "peerDependencies": {
-    "rollup": "^1.20.0||^2.0.0||^3.0.0||^4.0.0"
+    "rollup": "^1.20.0||^2.0.0||^3.0.0||^4.0.0||^5.0.0"
   },
   "peerDependenciesMeta": {
     "rollup": {
@@ -73,7 +73,7 @@
     "@types/node": "^14.18.30",
     "@types/picomatch": "^2.3.0",
     "acorn": "^8.8.0",
-    "rollup": "catalog:",
+    "rollup": "catalog:rollup-next",
     "rollup-earliest": "npm:rollup@1.20.0",
     "typescript": "^4.8.3"
   },

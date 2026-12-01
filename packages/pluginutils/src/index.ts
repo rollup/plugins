@@ -6,6 +6,7 @@ import extractAssignedNames from './extractAssignedNames';
 import makeLegalIdentifier from './makeLegalIdentifier';
 import normalizePath from './normalizePath';
 import { exactRegex, prefixRegex, suffixRegex } from './filterUtils';
+import { stripAttributes } from './stripAttributes';
 
 export {
   addExtension,
@@ -17,6 +18,7 @@ export {
   makeLegalIdentifier,
   normalizePath,
   prefixRegex,
+  stripAttributes,
   suffixRegex
 };
 
@@ -31,5 +33,6 @@ export default {
   makeLegalIdentifier,
   normalizePath,
   prefixRegex,
+  stripAttributes,
   suffixRegex
 };
