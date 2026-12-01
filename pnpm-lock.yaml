@@ -485,8 +485,8 @@ importers:
   packages/inject:
     dependencies:
       '@rollup/pluginutils':
-        specifier: ^5.0.1
-        version: 5.3.0(rollup@4.68.9)
+        specifier: ^5.6.0
+        version: 5.6.0(rollup@5.0.0-5)
       estree-walker:
         specifier: ^2.0.2
         version: 2.0.2
@@ -496,7 +496,7 @@ importers:
     devDependencies:
       '@rollup/plugin-buble':
         specifier: ^1.0.0
-        version: 1.0.0(rollup@4.68.9)
+        version: 1.0.0(rollup@5.0.0-5)
       del-cli:
         specifier: ^5.0.0
         version: 5.0.0
@@ -504,8 +504,8 @@ importers:
         specifier: ^2.0.5
         version: 2.0.5
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-5
       rollup-earliest:
         specifier: npm:rollup@1.20.0
         version: rollup@1.20.0
@@ -1989,6 +1989,15 @@ packages:
     engines: {node: '>=14.0.0'}
     peerDependencies:
       rollup: ^1.20.0||^2.0.0||^3.0.0||^4.0.0
+    peerDependenciesMeta:
+      rollup:
+        optional: true
+
+  '@rollup/pluginutils@5.6.0':
+    resolution: {integrity: sha512-sHGIxCuydUbd2Rr3eg5TQqXSIA5Gi7esaC0T+v1Wr4n2jbJMXb9r133pRajV+5HM3dgr0bJIQQPO6ZxXabFTYQ==}
+    engines: {node: '>=14.0.0'}
+    peerDependencies:
+      rollup: ^1.20.0||^2.0.0||^3.0.0||^4.0.0||^5.0.0
     peerDependenciesMeta:
       rollup:
         optional: true
@@ -6803,6 +6812,14 @@ snapshots:
     optionalDependencies:
       rollup: 4.68.9
 
+  '@rollup/plugin-buble@1.0.0(rollup@5.0.0-5)':
+    dependencies:
+      '@rollup/pluginutils': 4.2.1
+      '@types/buble': 0.19.2
+      buble: 0.20.0
+    optionalDependencies:
+      rollup: 5.0.0-5
+
   '@rollup/plugin-commonjs@14.0.0(rollup@4.68.9)':
     dependencies:
       '@rollup/pluginutils': 3.1.0(rollup@4.68.9)
@@ -6981,6 +6998,14 @@ snapshots:
       picomatch: 4.0.3
     optionalDependencies:
       rollup: 4.68.9
+
+  '@rollup/pluginutils@5.6.0(rollup@5.0.0-5)':
+    dependencies:
+      '@types/estree': 1.0.11
+      estree-walker: 2.0.2
+      picomatch: 4.0.3
+    optionalDependencies:
+      rollup: 5.0.0-5
 
   '@rollup/rollup-android-arm-eabi@4.0.0':
     optional: true
