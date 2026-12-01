@@ -812,8 +812,8 @@ importers:
   packages/typescript:
     dependencies:
       '@rollup/pluginutils':
-        specifier: ^5.1.0
-        version: 5.1.0(rollup@4.68.9)
+        specifier: ^5.6.0
+        version: 5.6.0(rollup@5.0.0-5)
       resolve:
         specifier: ^1.22.1
         version: 1.22.1
@@ -823,16 +823,16 @@ importers:
     devDependencies:
       '@rollup/plugin-buble':
         specifier: ^1.0.0
-        version: 1.0.0(rollup@4.68.9)
+        version: 1.0.0(rollup@5.0.0-5)
       '@rollup/plugin-commonjs':
         specifier: ^23.0.0
-        version: 23.0.0(rollup@4.68.9)
+        version: 23.0.0(rollup@5.0.0-5)
       '@rollup/plugin-commonjs-earliest':
         specifier: npm:@rollup/plugin-commonjs@14.0.0
-        version: '@rollup/plugin-commonjs@14.0.0(rollup@4.68.9)'
+        version: '@rollup/plugin-commonjs@14.0.0(rollup@5.0.0-5)'
       '@types/node':
-        specifier: ^14.18.30
-        version: 14.18.31
+        specifier: ^20.19.0
+        version: 20.19.23
       '@types/resolve':
         specifier: ^1.20.2
         version: 1.20.2
@@ -840,8 +840,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-5
       rollup-earliest:
         specifier: npm:rollup@2.14.0
         version: rollup@2.14.0
@@ -1989,6 +1989,15 @@ packages:
     engines: {node: '>=14.0.0'}
     peerDependencies:
       rollup: ^1.20.0||^2.0.0||^3.0.0||^4.0.0
+    peerDependenciesMeta:
+      rollup:
+        optional: true
+
+  '@rollup/pluginutils@5.6.0':
+    resolution: {integrity: sha512-sHGIxCuydUbd2Rr3eg5TQqXSIA5Gi7esaC0T+v1Wr4n2jbJMXb9r133pRajV+5HM3dgr0bJIQQPO6ZxXabFTYQ==}
+    engines: {node: '>=14.0.0'}
+    peerDependencies:
+      rollup: ^1.20.0||^2.0.0||^3.0.0||^4.0.0||^5.0.0
     peerDependenciesMeta:
       rollup:
         optional: true
@@ -6803,16 +6812,24 @@ snapshots:
     optionalDependencies:
       rollup: 4.68.9
 
-  '@rollup/plugin-commonjs@14.0.0(rollup@4.68.9)':
+  '@rollup/plugin-buble@1.0.0(rollup@5.0.0-5)':
     dependencies:
-      '@rollup/pluginutils': 3.1.0(rollup@4.68.9)
+      '@rollup/pluginutils': 4.2.1
+      '@types/buble': 0.19.2
+      buble: 0.20.0
+    optionalDependencies:
+      rollup: 5.0.0-5
+
+  '@rollup/plugin-commonjs@14.0.0(rollup@5.0.0-5)':
+    dependencies:
+      '@rollup/pluginutils': 3.1.0(rollup@5.0.0-5)
       commondir: 1.0.1
       estree-walker: 1.0.1
       glob: 7.2.3
       is-reference: 1.2.1
       magic-string: 0.25.9
       resolve: 1.22.1
-      rollup: 4.68.9
+      rollup: 5.0.0-5
 
   '@rollup/plugin-commonjs@23.0.0(rollup@4.68.9)':
     dependencies:
@@ -6937,6 +6954,13 @@ snapshots:
       picomatch: 2.3.1
       rollup: 4.68.9
 
+  '@rollup/pluginutils@3.1.0(rollup@5.0.0-5)':
+    dependencies:
+      '@types/estree': 0.0.39
+      estree-walker: 1.0.1
+      picomatch: 2.3.1
+      rollup: 5.0.0-5
+
   '@rollup/pluginutils@4.2.1':
     dependencies:
       estree-walker: 2.0.2
@@ -6981,6 +7005,14 @@ snapshots:
       picomatch: 4.0.3
     optionalDependencies:
       rollup: 4.68.9
+
+  '@rollup/pluginutils@5.6.0(rollup@5.0.0-5)':
+    dependencies:
+      '@types/estree': 1.0.11
+      estree-walker: 2.0.2
+      picomatch: 4.0.3
+    optionalDependencies:
+      rollup: 5.0.0-5
 
   '@rollup/rollup-android-arm-eabi@4.0.0':
     optional: true
@@ -7277,7 +7309,7 @@ snapshots:
     dependencies:
       '@types/http-cache-semantics': 4.0.1
       '@types/keyv': 3.1.4
-      '@types/node': 20.19.23
+      '@types/node': 14.18.30
       '@types/responselike': 1.0.0
 
   '@types/chai@5.2.3':
@@ -7310,7 +7342,7 @@ snapshots:
 
   '@types/keyv@3.1.4':
     dependencies:
-      '@types/node': 20.19.23
+      '@types/node': 14.18.30
 
   '@types/minimist@1.2.2': {}
 
@@ -7338,7 +7370,7 @@ snapshots:
 
   '@types/responselike@1.0.0':
     dependencies:
-      '@types/node': 20.19.23
+      '@types/node': 14.18.30
 
   '@types/semver@7.3.12': {}
 
