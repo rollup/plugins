@@ -3,6 +3,7 @@ import * as nodePath from 'node:path';
 import * as fs from 'node:fs';
 import { fileURLToPath } from 'url';
 
+import { version as babelVersion } from '@babel/core';
 import { test, expect } from 'vitest';
 import { rollup, VERSION } from 'rollup';
 import jsonPlugin from '@rollup/plugin-json';
@@ -20,6 +21,15 @@ const getUnresolvedImportWarning = (source, importer) =>
   rollupMajor < 3
     ? `'${source}' is imported by ${importer}, but could not be resolved – treating it as an external dependency`
     : `"${source}" is imported by "${importer}", but could not be resolved – treating it as an external dependency.`;
+const BABEL_8 = babelVersion.startsWith('8.');
+
+/**
+ * Babel 8 preset-env targets browserslist `defaults` when no
+ * targets are set; Babel 7 compiled everything to ES5. Pin ES5
+ * so expectations hold on both majors.
+ */
+process.env.BROWSERSLIST = 'ie 11';
+const ESM = BABEL_8 ? '' : 'esm/';
 function getLocation(source, charIndex) {
   const lines = source.split('\n');
   const len = lines.length;
@@ -221,7 +231,7 @@ test('generates sourcemap by default', async () => {
     source: 'test/fixtures/class/main.js'.split(nodePath.sep).join('/'),
     line: 3,
     column: 12,
-    name: target
+    name: BABEL_8 ? null : target
   });
 });
 test('works with proposal-decorators (rollup/rollup-plugin-babel#18)', async () => {
@@ -304,16 +314,16 @@ test('allows transform-runtime to inject esm version of helpers', async () => {
   );
   expect(warnings).toEqual([
     getUnresolvedImportWarning(
-      '@babel/runtime/helpers/esm/createClass',
+      `@babel/runtime/helpers/${ESM}createClass`,
       'test/fixtures/runtime-helpers-esm/main.js'
     ),
     getUnresolvedImportWarning(
-      '@babel/runtime/helpers/esm/classCallCheck',
+      `@babel/runtime/helpers/${ESM}classCallCheck`,
       'test/fixtures/runtime-helpers-esm/main.js'
     )
   ]);
-  expect(code).toBe(`import _createClass from '@babel/runtime/helpers/esm/createClass';
-import _classCallCheck from '@babel/runtime/helpers/esm/classCallCheck';
+  expect(code).toBe(`import _createClass from '@babel/runtime/helpers/${ESM}createClass';
+import _classCallCheck from '@babel/runtime/helpers/${ESM}classCallCheck';
 
 var Foo = /*#__PURE__*/_createClass(function Foo() {
   _classCallCheck(this, Foo);
