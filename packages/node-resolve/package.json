@@ -55,7 +55,7 @@
     "rollup-plugin"
   ],
   "peerDependencies": {
-    "rollup": "^2.78.0||^3.0.0||^4.0.0"
+    "rollup": "^2.78.0||^3.0.0||^4.0.0||^5.0.0"
   },
   "peerDependenciesMeta": {
     "rollup": {
@@ -63,7 +63,7 @@
     }
   },
   "dependencies": {
-    "@rollup/pluginutils": "^5.0.1",
+    "@rollup/pluginutils": "^5.6.0",
     "@types/resolve": "1.20.2",
     "deepmerge": "^4.2.2",
     "is-module": "^1.0.0",
@@ -76,7 +76,7 @@
     "@rollup/plugin-commonjs": "^23.0.0",
     "@rollup/plugin-json": "^5.0.0",
     "es5-ext": "^0.10.62",
-    "rollup": "catalog:",
+    "rollup": "catalog:rollup-next",
     "rollup-earliest": "npm:rollup@2.78.0",
     "source-map": "^0.7.4",
     "string-capitalize": "^1.0.1"

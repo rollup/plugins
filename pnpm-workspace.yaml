@@ -11,4 +11,4 @@ catalog:
 
 catalogs:
   rollup-next:
-    rollup: ^5.0.0-5
+    rollup: ^5.0.0-6
