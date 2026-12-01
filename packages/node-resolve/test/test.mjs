@@ -19,6 +19,14 @@ const expectedResolveIdOptions = (options) =>
     : rollupMajor >= 3
     ? { assertions: {}, ...options }
     : options;
+// the resolveId options gained an own "importerAttributes" property in rollup 4.57, which rollup 5
+// always provides as an object, and an own "importerRawId" property in rollup 5
+const expectedImporterOptions = (importerRawId, importerAttributes) =>
+  rollupMajor >= 5
+    ? { importerAttributes: importerAttributes || {}, importerRawId }
+    : rollupMajor === 4 && rollupMinor >= 57
+    ? { importerAttributes }
+    : {};
 const avaAssertions = {
   is(actual, expected, message) {
     expect(actual, message).toBe(expected);
@@ -527,11 +535,6 @@ test('marks a module as external if the resolved version is external', async () 
 });
 test('passes on "isEntry" flag and original importee', async () => {
   const resolveOptions = [];
-  // the resolveId options gained an own "importerAttributes" property in rollup 4.57
-  const expectedImporterAttributes = (attributes) =>
-    rollupMajor > 4 || (rollupMajor === 4 && rollupMinor >= 57)
-      ? { importerAttributes: attributes }
-      : {};
   await rollup({
     input: 'entry/main.js',
     onwarn: failOnWarn,
@@ -562,7 +565,7 @@ test('passes on "isEntry" flag and original importee', async () => {
       'other.js',
       'main.js',
       expectedResolveIdOptions({
-        ...expectedImporterAttributes(void 0),
+        ...expectedImporterOptions('entry/main.js'),
         custom: {},
         isEntry: true
       })
@@ -571,7 +574,7 @@ test('passes on "isEntry" flag and original importee', async () => {
       'main.js',
       void 0,
       expectedResolveIdOptions({
-        ...expectedImporterAttributes(void 0),
+        ...expectedImporterOptions(),
         custom: {},
         isEntry: true
       })
@@ -580,7 +583,7 @@ test('passes on "isEntry" flag and original importee', async () => {
       'other.js',
       'main.js',
       expectedResolveIdOptions({
-        ...expectedImporterAttributes(void 0),
+        ...expectedImporterOptions('entry/main.js'),
         custom: {
           'node-resolve': {
             resolved: {
@@ -597,7 +600,7 @@ test('passes on "isEntry" flag and original importee', async () => {
       'main.js',
       void 0,
       expectedResolveIdOptions({
-        ...expectedImporterAttributes(void 0),
+        ...expectedImporterOptions(),
         custom: {
           'node-resolve': {
             resolved: {
@@ -614,7 +617,7 @@ test('passes on "isEntry" flag and original importee', async () => {
       'dep.js',
       'main.js',
       expectedResolveIdOptions({
-        ...expectedImporterAttributes({}),
+        ...expectedImporterOptions(join(DIRNAME, 'fixtures', 'entry', 'main.js'), {}),
         custom: {},
         isEntry: false
       })
@@ -623,7 +626,7 @@ test('passes on "isEntry" flag and original importee', async () => {
       'dep.js',
       'main.js',
       expectedResolveIdOptions({
-        ...expectedImporterAttributes({}),
+        ...expectedImporterOptions(join(DIRNAME, 'fixtures', 'entry', 'main.js'), {}),
         custom: {
           'node-resolve': {
             resolved: {
@@ -671,6 +674,7 @@ test('passes on custom options', async () => {
       'main.js',
       void 0,
       expectedResolveIdOptions({
+        ...expectedImporterOptions(),
         custom: {
           test: 42
         },
@@ -681,6 +685,7 @@ test('passes on custom options', async () => {
       'main.js',
       void 0,
       expectedResolveIdOptions({
+        ...expectedImporterOptions(),
         custom: {
           test: 42,
           'node-resolve': {
@@ -698,6 +703,7 @@ test('passes on custom options', async () => {
       'other.js',
       void 0,
       expectedResolveIdOptions({
+        ...expectedImporterOptions(),
         custom: {},
         isEntry: true
       })
@@ -706,6 +712,7 @@ test('passes on custom options', async () => {
       'other.js',
       void 0,
       expectedResolveIdOptions({
+        ...expectedImporterOptions(),
         custom: {
           'node-resolve': {
             resolved: {
