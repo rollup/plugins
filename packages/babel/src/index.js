@@ -225,11 +225,12 @@ function createBabelInputPluginFactory(customCallback = returnObject) {
         filter: {
           id: extensionRegExp
         },
-        async handler(code, filename) {
-          if (!(await filter(filename, code))) return null;
-          if (filename === HELPERS) return null;
+        async handler(code, id, transformOptions) {
+          const rawId = (transformOptions && transformOptions.rawId) || id;
+          if (!(await filter(id, code))) return null;
+          if (id === HELPERS) return null;
 
-          const resolvedBabelOptions = { ...babelOptions, filename };
+          const resolvedBabelOptions = { ...babelOptions, filename: rawId };
 
           if (workerPool) {
             return transformWithWorkerPool(
