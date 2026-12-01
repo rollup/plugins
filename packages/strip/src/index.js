@@ -59,7 +59,9 @@ export default function strip(options = {}) {
   return {
     name: 'strip',
 
-    transform(code, id) {
+    transform(code, id, transformOptions) {
+      const rawId = (transformOptions && transformOptions.rawId) || id;
+
       if (!filter(id) || !firstPassFilter(code)) {
         return UNCHANGED;
       }
@@ -69,7 +71,7 @@ export default function strip(options = {}) {
       try {
         ast = this.parse(code);
       } catch (err) {
-        err.message += ` in ${id}`;
+        err.message += ` in ${rawId}`;
         throw err;
       }
 

@@ -724,8 +724,8 @@ importers:
   packages/strip:
     dependencies:
       '@rollup/pluginutils':
-        specifier: ^5.0.1
-        version: 5.3.0(rollup@4.68.9)
+        specifier: ^5.6.0
+        version: 5.6.0(rollup@5.0.0-6)
       estree-walker:
         specifier: ^2.0.2
         version: 2.0.2
@@ -737,8 +737,8 @@ importers:
         specifier: ^8.8.0
         version: 8.8.0
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-6
       rollup-earliest:
         specifier: npm:rollup@1.20.0
         version: rollup@1.20.0
