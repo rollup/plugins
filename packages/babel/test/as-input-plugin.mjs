@@ -433,6 +433,75 @@ test('transpiles files when path contains query and hash', async () => {
   expect(code.includes('function WithHash()')).toBe(true);
   expect(code.includes('function WithQueryAndHash()')).toBe(true);
 });
+test.skipIf(rollupMajor < 5)(
+  'transpiles modules imported with attributes matching include',
+  async () => {
+    const code = await generate('import-attributes/main.js', {
+      include: '**/target.js'
+    });
+    expect(code).toBe(`'use strict';
+
+var target = function target() {
+  return 42;
+};
+
+console.log(target());
+`);
+  }
+);
+test.skipIf(rollupMajor < 5)(
+  'does not transpile modules imported with attributes matching exclude',
+  async () => {
+    const code = await generate('import-attributes/main.js', {
+      exclude: ['**/main.js', '**/target.js']
+    });
+    expect(code.includes('=> 42')).toBe(true);
+  }
+);
+test.skipIf(rollupMajor < 5)(
+  'uses the raw id as compiler filename for modules imported with attributes',
+  async () => {
+    const filenames = [];
+    const customBabelPlugin = createBabelInputPluginFactory(() => {
+      return {
+        result(result, { transformOptions }) {
+          filenames.push(transformOptions.filename);
+          return result;
+        }
+      };
+    })({ babelHelpers: 'bundled', include: '**/target.js' });
+    await generate('import-attributes/main.js', {}, {}, { plugins: [customBabelPlugin] });
+    expect(filenames).toEqual([nodePath.join(FIXTURES, 'import-attributes/target.js')]);
+  }
+);
+test('uses the id as filename and filter target without rollup 5 transform options', async () => {
+  const filenames = [];
+  const customBabelPlugin = createBabelInputPluginFactory(() => {
+    return {
+      result(result, { transformOptions }) {
+        filenames.push(transformOptions.filename);
+        return result;
+      }
+    };
+  })({ babelHelpers: 'bundled', include: '**/target.js' });
+  const context = {
+    error(message) {
+      throw new Error(message);
+    }
+  };
+  const code = 'export const target = () => 42;';
+  const targetId = nodePath.join(FIXTURES, 'import-attributes/target.js');
+  expect(
+    await customBabelPlugin.transform.handler.call(
+      context,
+      code,
+      nodePath.join(FIXTURES, 'import-attributes/main.js')
+    )
+  ).toBeNull();
+  const result = await customBabelPlugin.transform.handler.call(context, code, targetId);
+  expect(result.code.includes('function target')).toBe(true);
+  expect(filenames).toEqual([targetId]);
+});
 test('throws when trying to add babel helper unavailable in used @babel/core version', async () => {
   await expect(
     generate('basic/main.js', {
