@@ -32,13 +32,15 @@ export function swc(input: Options = {}): Plugin {
 
   return {
     name: 'swc',
-    transform(code, id) {
+    transform(code, id, transformOptions?: { rawId?: string }) {
+      const rawId = (transformOptions && transformOptions.rawId) || id;
+
       if (!filter(id)) return null;
 
       return transform(code, {
         ...swcOptions,
         sourceMaps: true,
-        filename: id
+        filename: rawId
       });
     }
   };
