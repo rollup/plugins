@@ -251,3 +251,43 @@ test('pass a regular expression to the exclude parameter with g flag', () => {
   expect(filter(resolve('zxcvbnmasdfg'))).toBeFalsy();
   expect(filter(resolve('zxcvbnmasdfg'))).toBeFalsy();
 });
+
+const attributed = (id: string) =>
+  `${id}?attributes=${encodeURIComponent(JSON.stringify({ type: 'json' }))}`;
+
+test('matches ids with attributes by default', () => {
+  const filter = createFilter(['**/*.js']);
+  expect(filter(attributed(resolve('a.js')))).toBeTruthy();
+  expect(filter(attributed(resolve('dir/a.js')))).toBeTruthy();
+});
+
+test('excludes ids with attributes by default', () => {
+  const filter = createFilter(['**/*.js'], ['**/excluded/**']);
+  expect(filter(attributed(resolve('excluded/a.js')))).toBeFalsy();
+  expect(filter(attributed(resolve('a.js')))).toBeTruthy();
+});
+
+test('keeps genuine query strings by default', () => {
+  const filter = createFilter([/^module\?plugin$/]);
+  expect(filter('module?plugin')).toBeTruthy();
+
+  const strippedFilter = createFilter([/^module$/]);
+  expect(strippedFilter('module?plugin')).toBeFalsy();
+});
+
+test('does not match attributed ids when allowAttributes is disabled', () => {
+  const disabledFilter = createFilter(['**/*.js'], null, { allowAttributes: false });
+  expect(disabledFilter(attributed(resolve('a.js')))).toBeFalsy();
+  expect(disabledFilter(resolve('a.js'))).toBeTruthy();
+});
+
+test('excludes ids beginning with NUL by default', () => {
+  const filter = createFilter(['**/*.js']);
+  expect(filter(attributed('\0virtual.js'))).toBeFalsy();
+  expect(filter('\0virtual.js')).toBeFalsy();
+});
+
+test('strips attributes when other options are passed', () => {
+  const filter = createFilter(['**/*.js'], null, { resolve: false });
+  expect(filter(attributed('dir/a.js'))).toBeTruthy();
+});

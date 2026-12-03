@@ -118,6 +118,13 @@ Type: `String | Boolean | null`
 
 Optionally resolves the patterns against a directory other than `process.cwd()`. If a `String` is specified, then the value will be used as the base directory. Relative paths will be resolved against `process.cwd()` first. If `false`, then the patterns will not be resolved against any directory. This can be useful if you want to create a filter for virtual module names.
 
+##### `allowAttributes`
+
+Type: `Boolean`<br>
+Default: `true`
+
+When not `false`, the import attribute suffix Rollup 5 appends to module IDs is stripped before matching, so `**/*.js` matches `a.js?attributes=%7B%22type%22%3A%22json%22%7D`. Ids whose suffix is not a valid attribute suffix are matched as they are. Pass `false` to match the ID exactly as received, e.g. when a plugin uses its own `?attributes=` query to tell module instances apart. See also [`stripAttributes`](#stripattributes).
+
 #### Usage
 
 ```js
@@ -287,6 +294,24 @@ import { prefixRegex } from '@rollup/pluginutils';
 prefixRegex('foobar'); // /^foobar/
 prefixRegex(['foo', 'bar']); // /^(?:foo|bar)/
 prefixRegex('foo(bar)', 'i'); // /^foo\(bar\)/i
+```
+
+### stripAttributes
+
+Removes the import attribute suffix that Rollup 5 appends to module IDs, so that the remaining string is the original module ID. Since Rollup 5, importing a module with attributes gives a plugin an id such as `a.js?attributes=%7B%22type%22%3A%22json%22%7D`, while path-based code needs `a.js`. IDs without such a suffix, and suffixes that do not decode back to the same ID, are returned unchanged. [`createFilter`](#createfilter) uses this function before matching unless `allowAttributes` is set to `false`. If a plugin reads the file after filtering, pass the ID through `stripAttributes` to get the path, because a filter does not change the ID the rest of the plugin sees.
+
+Parameters: `(id: String)`<br>
+Returns: `String`
+
+#### Usage
+
+```js
+import { stripAttributes } from '@rollup/pluginutils';
+
+stripAttributes('a.js'); // 'a.js'
+stripAttributes('a.js?attributes=%7B%22type%22%3A%22json%22%7D'); // 'a.js'
+stripAttributes('module?plugin&attributes=%7B%22type%22%3A%22json%22%7D'); // 'module?plugin'
+stripAttributes('module?plugin'); // 'module?plugin'
 ```
 
 ### suffixRegex
