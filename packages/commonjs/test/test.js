@@ -1364,3 +1364,202 @@ test('handles bind when requireReturnsDefault is false', async () => {
   expect(result.error).toBe(undefined);
   expect(result.exports).toBe(42);
 });
+
+const fooAttributes = { foo: 'bar' };
+
+test.skipIf(rollupMajor < 5)(
+  'preserves import attributes in CommonJS proxies across cached builds',
+  async () => {
+    const loadedAttributes = [];
+    const transformedRawIds = [];
+    const defaultIsModuleExportsIds = [];
+    const attributesWithDot = { foo: 'bar', version: '1.0' };
+    let isCjs = true;
+    const options = {
+      input: '/main.js',
+      plugins: [
+        commonjs({
+          defaultIsModuleExports: (id) => {
+            defaultIsModuleExportsIds.push(id);
+            return 'auto';
+          }
+        }),
+        {
+          name: 'test-import-attributes',
+          resolveId: (id) => id,
+          load(id, { rawId = id, attributes }) {
+            if (rawId === '/main.js') {
+              return 'import value from "/pkg/index.js" with { foo: "bar", version: "1.0" }; export default value;';
+            }
+            if (rawId === '/pkg/index.js') {
+              loadedAttributes.push(attributes);
+              return isCjs
+                ? `module.exports = ${JSON.stringify(attributes.foo)};`
+                : `export default ${JSON.stringify(`${attributes.foo}-esm`)};`;
+            }
+            return null;
+          },
+          transform(code, id, { rawId = id }) {
+            transformedRawIds.push(rawId);
+            return null;
+          }
+        }
+      ]
+    };
+    const buildAndCheck = async (cache, expectedExports) => {
+      const bundle = await rollup({ ...options, cache });
+      if (isCjs) {
+        expect(await getCodeFromBundle(bundle)).toContain('function requirePkg ()');
+      }
+      const result = await executeBundle(bundle);
+      expect(result.error).toBe(undefined);
+      expect(result.exports).toBe(expectedExports);
+      await bundle.close();
+      return bundle.cache;
+    };
+    const firstCache = await buildAndCheck(undefined, 'bar');
+    expect(transformedRawIds.splice(0)).toContain('\0/pkg/index.js?commonjs-es-import');
+
+    const secondCache = await buildAndCheck(firstCache, 'bar');
+    expect(transformedRawIds.splice(0)).toEqual([]);
+
+    isCjs = false;
+    await buildAndCheck(secondCache, 'bar-esm');
+    expect(transformedRawIds.splice(0)).toEqual(['/pkg/index.js', '/main.js']);
+    expect(loadedAttributes).toEqual([attributesWithDot, attributesWithDot, attributesWithDot]);
+    expect(new Set(defaultIsModuleExportsIds)).toEqual(new Set(['/pkg/index.js']));
+  }
+);
+
+test.skipIf(rollupMajor < 5).each([
+  { change: 'adds', requestedAttributes: {}, resolvedAttributes: fooAttributes },
+  {
+    change: 'overrides',
+    requestedAttributes: { foo: 'original' },
+    resolvedAttributes: fooAttributes
+  },
+  { change: 'removes', requestedAttributes: fooAttributes, resolvedAttributes: {} }
+])(
+  'uses resolved import attributes when a resolver $change them',
+  async ({ requestedAttributes, resolvedAttributes }) => {
+    const loadedAttributes = [];
+    const importAttributes = Object.keys(requestedAttributes).length
+      ? ` with ${JSON.stringify(requestedAttributes)}`
+      : '';
+    const bundle = await rollup({
+      input: '/main.js',
+      plugins: [
+        commonjs(),
+        {
+          name: 'test-resolved-attributes',
+          resolveId(id) {
+            return id === '/c.js' ? { id, attributes: resolvedAttributes } : id;
+          },
+          load(id, { rawId = id, attributes }) {
+            if (rawId === '/main.js') {
+              return `import value from "/c.js"${importAttributes}; export default value;`;
+            }
+            if (rawId === '/c.js') {
+              loadedAttributes.push(attributes);
+              return `module.exports = ${JSON.stringify(attributes)};`;
+            }
+            return null;
+          }
+        }
+      ]
+    });
+    const result = await executeBundle(bundle);
+    expect(result.error).toBe(undefined);
+    expect(result.exports).toEqual(resolvedAttributes);
+    expect(loadedAttributes).toEqual([resolvedAttributes]);
+    await bundle.close();
+  }
+);
+
+test.skipIf(rollupMajor < 5).each([true, false])(
+  'uses resolved import attributes in CommonJS entry proxies (strictRequires: %s)',
+  async (strictRequires) => {
+    const bundle = await rollup({
+      input: '/c.js',
+      plugins: [
+        commonjs({ strictRequires }),
+        {
+          name: 'test-entry-attributes',
+          resolveId(id) {
+            return { id, attributes: fooAttributes };
+          },
+          load(id, { rawId = id, attributes }) {
+            return rawId === '/c.js' ? `module.exports = ${JSON.stringify(attributes)};` : null;
+          }
+        }
+      ]
+    });
+    const result = await executeBundle(bundle, avaAssertions, { testEntry: 'c.js' });
+    expect(result.error).toBe(undefined);
+    expect(result.exports).toEqual(fooAttributes);
+    await bundle.close();
+  }
+);
+
+test.skipIf(rollupMajor < 5)(
+  'derives helper module names from paths when attributes are present',
+  async () => {
+    const attributes = { foo: 'bar', version: '1.0' };
+    const bundle = await rollup({
+      input: '/main.js',
+      plugins: [
+        commonjs(),
+        {
+          name: 'test-helper-module-names',
+          resolveId(id) {
+            return { id, attributes };
+          },
+          load(id, { rawId = id }) {
+            return rawId === '/pkg/index.js'
+              ? 'exports.foo = 1; module.exports = { bar: 2 };'
+              : 'import dep from "/pkg/index.js"; export default dep;';
+          }
+        }
+      ]
+    });
+    expect(await getCodeFromBundle(bundle)).toContain('var pkg = {exports: {}}');
+    await bundle.close();
+  }
+);
+
+test.skipIf(rollupMajor < 5)(
+  'preserves import attributes when resolving configured extensions',
+  async () => {
+    const entryId = path.join(__dirname, 'fixtures/samples/import-attributes-extensions/main.js');
+    const dependencyId = path.join(
+      __dirname,
+      'fixtures/samples/import-attributes-extensions/dep.cjs'
+    );
+    const loadedAttributes = [];
+    const bundle = await rollup({
+      input: entryId,
+      plugins: [
+        commonjs({ extensions: ['.cjs'] }),
+        {
+          name: 'test-extensions-attributes',
+          resolveId: (id) => (id === entryId ? id : null),
+          load(id, { rawId = id, attributes }) {
+            if (rawId === entryId) {
+              return 'import value from "./dep" with { foo: "bar" }; export default value;';
+            }
+            if (rawId === dependencyId) {
+              loadedAttributes.push(attributes);
+              if (!attributes.foo) return 'export default "plain";';
+            }
+            return null;
+          }
+        }
+      ]
+    });
+    const result = await executeBundle(bundle);
+    expect(result.error).toBe(undefined);
+    expect(result.exports).toBe('bar');
+    expect(loadedAttributes).toEqual([fooAttributes]);
+    await bundle.close();
+  }
+);
