@@ -28,6 +28,7 @@ import TSCache from './tscache';
 export default function typescript(options: RollupTypescriptOptions = {}): Plugin {
   const {
     cacheDir,
+    checkJsonDeclarationImports,
     compilerOptions,
     exclude,
     filterRoot,
@@ -302,6 +303,35 @@ export default function typescript(options: RollupTypescriptOptions = {}): Plugi
           );
         }
       }
+    },
+
+    writeBundle(_outputOptions, bundle) {
+      if (!checkJsonDeclarationImports) return;
+
+      Object.values(bundle).forEach((asset) => {
+        if (asset.type !== 'asset' || !isDeclarationOutputFile(asset.fileName)) return;
+
+        const source =
+          typeof asset.source === 'string' ? asset.source : Buffer.from(asset.source).toString();
+        const { importedFiles } = ts.preProcessFile(source);
+        importedFiles.forEach(({ fileName: specifier }) => {
+          if (!specifier.endsWith('.json') || !/^\.\.?\//.test(specifier)) return;
+
+          const jsonPath = path.posix.join(path.posix.dirname(asset.fileName), specifier);
+          if (bundle[jsonPath]?.type === 'asset') return;
+
+          const declarationPath = path.posix.join(
+            path.posix.dirname(jsonPath),
+            `${path.posix.basename(jsonPath, '.json')}.d.json.ts`
+          );
+          if (bundle[declarationPath]?.type === 'asset') return;
+
+          this.error({
+            code: 'MISSING_JSON_DECLARATION_ASSET',
+            message: `Generated declaration '${asset.fileName}' imports '${specifier}', but the Rollup output has no JSON asset or matching declaration.`
+          });
+        });
+      });
     }
   };
 }
