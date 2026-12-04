@@ -2,10 +2,11 @@
 #
 # Release the selected workspace packages, pushing each release commit with its tag.
 #
-#   RELEASE_FILTER        pnpm filter selecting the packages to release (default: [HEAD^])
-#   DEFAULT_BRANCH        branch to push the release commits and tags to (default: master)
-#   RETRY_SLEEP_SECONDS   base delay between push retries (default: 15)
-#   PUBLISH_POLL_SECONDS  delay between npm publish polls (default: 10, 12 attempts)
+#   RELEASE_FILTER           pnpm filter selecting the packages to release (default: [HEAD^])
+#   DEFAULT_BRANCH           branch to push the release commits and tags to (default: master)
+#   RETRY_SLEEP_SECONDS      base delay between push retries (default: 15)
+#   PUBLISH_POLL_SECONDS     delay between registry checks while rescuing a failed publish (default: 10)
+#   PUBLISH_CONFIRM_SECONDS  delay between registry checks after a publish (default: 20)
 #
 # Never pass `--` to `pnpm run`: pnpm forwards the separator literally, so the script
 # would never see `--no-push` and versioner would pull and push on its own.
@@ -17,6 +18,7 @@ filter=${RELEASE_FILTER:-[HEAD^]}
 branch=${DEFAULT_BRANCH:-master}
 retry_sleep=${RETRY_SLEEP_SECONDS:-15}
 publish_poll=${PUBLISH_POLL_SECONDS:-10}
+confirm_poll=${PUBLISH_CONFIRM_SECONDS:-20}
 state_dir=${RUNNER_TEMP:-/tmp}/release-state
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 mkdir -p "$state_dir"
@@ -30,16 +32,21 @@ npm_latest() {
   fi
   tail -n 1 "$state_dir/npm-view.out"
 }
-is_published() { [ "$(npm view "$1@$2" version 2>/dev/null | tail -n 1)" = "$2" ]; }
-wait_published() {
+is_published() {
+  [ "$(curl -s -m 30 -o /dev/null -w '%{http_code}' \
+    "https://registry.npmjs.org/${1//\//%2F}/$2")" = "200" ]
+}
+poll_registry() {
   polls=0
-  while [ "$polls" -lt 12 ]; do
+  while [ "$polls" -lt "$3" ]; do
     is_published "$1" "$2" && return 0
     polls=$((polls + 1))
-    [ "$polls" -lt 12 ] && sleep "$publish_poll"
+    [ "$polls" -lt "$3" ] && sleep "$4"
   done
   return 1
 }
+wait_published() { poll_registry "$1" "$2" 12 "$publish_poll"; }
+confirm_published() { poll_registry "$1" "$2" 30 "$confirm_poll"; }
 note() { printf '::notice::%s\n' "$1"; }
 report() { printf '::error::%s\n' "$1"; }
 
@@ -217,7 +224,7 @@ for rel in $selected; do
     ! wait_published "$name" "$new_version"; then
     git tag -d "$tag" >/dev/null 2>&1
     git reset --hard "$before" >/dev/null
-    report "$name@$new_version was not published; its release commit was rolled back"
+    report "$name@$new_version did not appear on the registry; its release commit and tag were rolled back. If npm staged it, \`npm stage approve\` the version before retrying"
     failed="$failed $name@$new_version"
     continue
   fi
@@ -261,6 +268,9 @@ for rel in $selected; do
   released="$released $name@$new_version"
   if [ "$status" -ne 0 ]; then
     report "$name@$new_version was published but versioner exited with $status"
+    failed="$failed $name@$new_version"
+  elif ! confirm_published "$name" "$new_version"; then
+    report "$name@$new_version is not visible on the registry yet, although its release commit and tag are already pushed. Either the registry is still caching a successful publish, or npm staged the version and it needs \`npm stage approve\`; reconcile by hand instead of rewriting the pushed release"
     failed="$failed $name@$new_version"
   else
     note "$name@$new_version released"
