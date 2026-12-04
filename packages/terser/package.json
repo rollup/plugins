@@ -1,6 +1,6 @@
 {
   "name": "@rollup/plugin-terser",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "publishConfig": {
     "access": "public"
   },
@@ -55,7 +55,7 @@
     "rollup-plugin"
   ],
   "peerDependencies": {
-    "rollup": "^2.0.0||^3.0.0||^4.0.0"
+    "rollup": "^2.0.0||^3.0.0||^4.0.0||^5.0.0"
   },
   "peerDependenciesMeta": {
     "rollup": {
@@ -69,7 +69,7 @@
   },
   "devDependencies": {
     "@types/serialize-javascript": "^5.0.4",
-    "rollup": "catalog:",
+    "rollup": "catalog:rollup-next",
     "rollup-earliest": "npm:rollup@2.0.0",
     "typescript": "catalog:"
   },

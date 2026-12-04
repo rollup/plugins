@@ -98,13 +98,13 @@ importers:
     devDependencies:
       '@rollup/plugin-node-resolve':
         specifier: ^15.0.0
-        version: 15.0.0(rollup@4.68.9)
+        version: 15.0.0(rollup@5.0.0-5)
       del-cli:
         specifier: ^5.0.0
         version: 5.0.0
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-5
       rollup-earliest:
         specifier: npm:rollup@4.0.0
         version: rollup@4.0.0
@@ -116,13 +116,13 @@ importers:
     devDependencies:
       '@rollup/plugin-node-resolve':
         specifier: ^15.0.0
-        version: 15.0.0(rollup@4.68.9)
+        version: 15.0.0(rollup@5.0.0-5)
       '@rollup/plugin-node-resolve-earliest':
         specifier: npm:@rollup/plugin-node-resolve@11.2.1
-        version: '@rollup/plugin-node-resolve@11.2.1(rollup@4.68.9)'
+        version: '@rollup/plugin-node-resolve@11.2.1(rollup@5.0.0-5)'
       '@rollup/plugin-typescript':
         specifier: ^9.0.1
-        version: 9.0.1(rollup@4.68.9)(tslib@2.4.0)(typescript@4.8.4)
+        version: 9.0.1(rollup@5.0.0-5)(tslib@2.4.0)(typescript@4.8.4)
       del:
         specifier: ^6.1.1
         version: 6.1.1
@@ -130,8 +130,8 @@ importers:
         specifier: ^1.0.0
         version: 1.0.0
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-5
       rollup-earliest:
         specifier: npm:rollup@1.20.0
         version: rollup@1.20.0
@@ -191,8 +191,8 @@ importers:
   packages/beep:
     devDependencies:
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-5
       rollup-earliest:
         specifier: npm:rollup@1.20.0
         version: rollup@1.20.0
@@ -308,8 +308,8 @@ importers:
   packages/dsv:
     dependencies:
       '@rollup/pluginutils':
-        specifier: ^5.0.1
-        version: 5.0.1(rollup@4.68.9)
+        specifier: ^5.6.0
+        version: 5.6.0(rollup@5.0.0-5)
       '@types/d3-dsv':
         specifier: ^3.0.0
         version: 3.0.0
@@ -327,8 +327,8 @@ importers:
         specifier: ^5.0.0
         version: 5.0.0
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-5
       rollup-earliest:
         specifier: npm:rollup@2.78.0
         version: rollup@2.78.0
@@ -411,8 +411,8 @@ importers:
         version: 1.7.4
     devDependencies:
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-5
       rollup-earliest:
         specifier: npm:rollup@2.0.0
         version: rollup@2.0.0
@@ -446,13 +446,13 @@ importers:
     devDependencies:
       '@rollup/plugin-typescript':
         specifier: ^9.0.1
-        version: 9.0.1(rollup@4.68.9)(tslib@2.4.0)(typescript@4.8.4)
+        version: 9.0.1(rollup@5.0.0-5)(tslib@2.4.0)(typescript@4.8.4)
       postcss:
         specifier: ^8.4.16
         version: 8.4.17
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-5
       rollup-earliest:
         specifier: npm:rollup@1.21.0
         version: rollup@1.21.0
@@ -519,21 +519,21 @@ importers:
   packages/json:
     dependencies:
       '@rollup/pluginutils':
-        specifier: ^5.1.0
-        version: 5.1.0(rollup@4.68.9)
+        specifier: ^5.6.0
+        version: 5.6.0(rollup@5.0.0-5)
     devDependencies:
       '@rollup/plugin-buble':
         specifier: ^1.0.0
-        version: 1.0.0(rollup@4.68.9)
+        version: 1.0.0(rollup@5.0.0-5)
       '@rollup/plugin-node-resolve':
         specifier: ^15.0.0
-        version: 15.0.0(rollup@4.68.9)
+        version: 15.0.0(rollup@5.0.0-5)
       '@rollup/plugin-node-resolve-earliest':
         specifier: npm:@rollup/plugin-node-resolve@11.2.1
-        version: '@rollup/plugin-node-resolve@11.2.1(rollup@4.68.9)'
+        version: '@rollup/plugin-node-resolve@11.2.1(rollup@5.0.0-5)'
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-5
       rollup-earliest:
         specifier: npm:rollup@1.20.0
         version: rollup@1.20.0
@@ -564,14 +564,14 @@ importers:
     dependencies:
       '@rollup/plugin-virtual':
         specifier: ^3.0.0
-        version: 3.0.0(rollup@4.68.9)
+        version: 3.0.0(rollup@5.0.0-5)
       tinyglobby:
         specifier: ^0.2.14
         version: 0.2.14
     devDependencies:
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-5
       rollup-earliest:
         specifier: npm:rollup@1.20.0
         version: rollup@1.20.0
@@ -704,13 +704,13 @@ importers:
     devDependencies:
       '@rollup/plugin-typescript':
         specifier: ^9.0.1
-        version: 9.0.1(rollup@4.68.9)(tslib@2.4.0)(typescript@4.8.4)
+        version: 9.0.1(rollup@5.0.0-5)(tslib@2.4.0)(typescript@4.8.4)
       del:
         specifier: ^6.1.1
         version: 6.1.1
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-5
       rollup-earliest:
         specifier: npm:rollup@2.0.0
         version: rollup@2.0.0
@@ -800,8 +800,8 @@ importers:
         specifier: ^5.0.4
         version: 5.0.4
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-5
       rollup-earliest:
         specifier: npm:rollup@2.0.0
         version: rollup@2.0.0
@@ -895,18 +895,18 @@ importers:
   packages/wasm:
     dependencies:
       '@rollup/pluginutils':
-        specifier: ^5.0.2
-        version: 5.0.4(rollup@4.68.9)
+        specifier: ^5.6.0
+        version: 5.6.0(rollup@5.0.0-5)
     devDependencies:
       '@rollup/plugin-typescript':
         specifier: ^9.0.1
-        version: 9.0.1(rollup@4.68.9)(tslib@2.4.0)(typescript@4.8.4)
+        version: 9.0.1(rollup@5.0.0-5)(tslib@2.4.0)(typescript@4.8.4)
       del-cli:
         specifier: ^5.0.0
         version: 5.0.0
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-5
       rollup-earliest:
         specifier: npm:rollup@1.20.0
         version: rollup@1.20.0
@@ -920,8 +920,8 @@ importers:
   packages/yaml:
     dependencies:
       '@rollup/pluginutils':
-        specifier: ^5.3.0
-        version: 5.3.0(rollup@4.68.9)
+        specifier: ^5.6.0
+        version: 5.6.0(rollup@5.0.0-5)
       js-yaml:
         specifier: ^4.1.0
         version: 4.1.0
@@ -931,13 +931,13 @@ importers:
     devDependencies:
       '@rollup/plugin-node-resolve':
         specifier: ^15.0.0
-        version: 15.0.0(rollup@4.68.9)
+        version: 15.0.0(rollup@5.0.0-5)
       del-cli:
         specifier: ^5.0.0
         version: 5.0.0
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-5
       rollup-earliest:
         specifier: npm:rollup@2.78.0
         version: rollup@2.78.0
@@ -1959,15 +1959,6 @@ packages:
 
   '@rollup/pluginutils@5.0.1':
     resolution: {integrity: sha512-4HaCVEXXuObvcPUaUlLt4faHYHCeQOOWNj8NKFGaRSrw3ZLD0TWeAFZicV9vXjnE2nkNuaVTfTuwAnjR+6uc9A==}
-    engines: {node: '>=14.0.0'}
-    peerDependencies:
-      rollup: ^1.20.0||^2.0.0||^3.0.0
-    peerDependenciesMeta:
-      rollup:
-        optional: true
-
-  '@rollup/pluginutils@5.0.4':
-    resolution: {integrity: sha512-0KJnIoRI8A+a1dqOYLxH8vBf8bphDmty5QvIm2hqm7oFCFYKCAZWWd2hXgMibaPsNDhI0AtpYfQZJG47pt/k4g==}
     engines: {node: '>=14.0.0'}
     peerDependencies:
       rollup: ^1.20.0||^2.0.0||^3.0.0
@@ -6875,6 +6866,16 @@ snapshots:
       resolve: 1.22.1
       rollup: 4.68.9
 
+  '@rollup/plugin-node-resolve@11.2.1(rollup@5.0.0-5)':
+    dependencies:
+      '@rollup/pluginutils': 3.1.0(rollup@5.0.0-5)
+      '@types/resolve': 1.17.1
+      builtin-modules: 3.3.0
+      deepmerge: 4.2.2
+      is-module: 1.0.0
+      resolve: 1.22.1
+      rollup: 5.0.0-5
+
   '@rollup/plugin-node-resolve@13.3.0(rollup@4.68.9)':
     dependencies:
       '@rollup/pluginutils': 3.1.0(rollup@4.68.9)
@@ -6943,9 +6944,9 @@ snapshots:
       rollup: 5.0.0-5
       tslib: 2.4.0
 
-  '@rollup/plugin-virtual@3.0.0(rollup@4.68.9)':
+  '@rollup/plugin-virtual@3.0.0(rollup@5.0.0-5)':
     optionalDependencies:
-      rollup: 4.68.9
+      rollup: 5.0.0-5
 
   '@rollup/pluginutils@3.1.0(rollup@4.68.9)':
     dependencies:
@@ -6953,6 +6954,13 @@ snapshots:
       estree-walker: 1.0.1
       picomatch: 2.3.1
       rollup: 4.68.9
+
+  '@rollup/pluginutils@3.1.0(rollup@5.0.0-5)':
+    dependencies:
+      '@types/estree': 0.0.39
+      estree-walker: 1.0.1
+      picomatch: 2.3.1
+      rollup: 5.0.0-5
 
   '@rollup/pluginutils@4.2.1':
     dependencies:
@@ -6974,14 +6982,6 @@ snapshots:
       picomatch: 2.3.1
     optionalDependencies:
       rollup: 5.0.0-5
-
-  '@rollup/pluginutils@5.0.4(rollup@4.68.9)':
-    dependencies:
-      '@types/estree': 1.0.0
-      estree-walker: 2.0.2
-      picomatch: 2.3.1
-    optionalDependencies:
-      rollup: 4.68.9
 
   '@rollup/pluginutils@5.1.0(rollup@4.68.9)':
     dependencies:

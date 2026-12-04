@@ -18,6 +18,9 @@ const avaAssertions = {
 };
 
 const read = (file) => readFileSync(file, 'utf-8');
+const idWithJsonAttributes = `input.json?attributes=${encodeURIComponent(
+  JSON.stringify({ type: 'json' })
+)}`;
 require('source-map-support').install();
 
 process.chdir(__dirname);
@@ -170,4 +173,26 @@ test('handles empty keys', async () => {
   expect(json().transform(`{"":"a", "b": "c"}`, 'input.json').code).toEqual(
     'export var b = "c";\nexport default {\n\t"": "a",\n\tb: b\n};\n'
   );
+});
+test.skipIf(rollupMajor < 5)('converts json imported with import attributes', async () => {
+  const bundle = await rollup({
+    input: 'fixtures/with-type/main.js',
+    plugins: [json()]
+  });
+  expect.assertions(1);
+  return testBundle(avaAssertions, bundle);
+});
+test('includes json files with import attributes', async () => {
+  expect(
+    json({ include: /\.json$/ }).transform(`{"a":"b"}`, idWithJsonAttributes, {
+      rawId: 'input.json'
+    }).code
+  ).toEqual('export var a = "b";\nexport default {\n\ta: a\n};\n');
+});
+test('does not apply exclude patterns to the attribute-encoded id', async () => {
+  expect(
+    json({ exclude: /attributes/ }).transform(`{"a":"b"}`, idWithJsonAttributes, {
+      rawId: 'input.json'
+    }).code
+  ).toEqual('export var a = "b";\nexport default {\n\ta: a\n};\n');
 });

@@ -22,16 +22,17 @@ export default function dsv(options = {}) {
       filter: {
         id: idFilter
       },
-      handler(code, id) {
+      handler(code, id, transformOptions) {
+        const rawId = (transformOptions && transformOptions.rawId) || id;
         if (!filter(id)) return null;
 
-        const ext = extname(id);
+        const ext = extname(rawId);
         if (!(ext in parsers)) return null;
 
         let rows = parsers[ext](stripBom(code));
 
         if (options.processRow) {
-          rows = rows.map((row) => options.processRow(row, id) || row);
+          rows = rows.map((row) => options.processRow(row, rawId) || row);
         }
 
         return {
