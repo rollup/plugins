@@ -896,6 +896,103 @@ test.sequential('should not emit sourceContent that references a non-existent fi
   const sourcemap = output[0].map;
   expect(sourcemap.sourcesContent.includes('//# sourceMappingURL=main.js.map')).toBe(false);
 });
+test.sequential(
+  'resolves sourcemap sources to real files when tsconfig sourceRoot is set',
+  async () => {
+    const bundle = await rollup({
+      input: 'fixtures/source-root/src/index.ts',
+      plugins: [
+        typescript({
+          tsconfig: 'fixtures/source-root/tsconfig.json'
+        })
+      ],
+      onwarn
+    });
+    const outputFile = path.resolve('fixtures/source-root/dist/index.js');
+    const [chunk] = await getCode(
+      bundle,
+      {
+        format: 'es',
+        file: outputFile,
+        sourcemap: true
+      },
+      true
+    );
+    const outputDir = path.dirname(outputFile);
+    const resolvedSources = chunk.map.sources
+      .map((source) => path.resolve(outputDir, source))
+      .sort();
+    const expectedSources = [
+      path.resolve('fixtures/source-root/src/foo/foo.ts'),
+      path.resolve('fixtures/source-root/src/index.ts')
+    ].sort();
+
+    expect(resolvedSources).toEqual(expectedSources);
+  }
+);
+test.sequential(
+  'resolves sourcemap sources when sourceRoot is set and a root file imports outside files',
+  async () => {
+    const bundle = await rollup({
+      input: 'fixtures/source-root-files/src/index.ts',
+      plugins: [
+        typescript({
+          tsconfig: 'fixtures/source-root-files/tsconfig.json'
+        })
+      ],
+      onwarn
+    });
+    const outputFile = path.resolve('fixtures/source-root-files/dist/index.js');
+    const [chunk] = await getCode(
+      bundle,
+      {
+        format: 'es',
+        file: outputFile,
+        sourcemap: true
+      },
+      true
+    );
+    const outputDir = path.dirname(outputFile);
+    const resolvedSources = chunk.map.sources
+      .map((source) => path.resolve(outputDir, source))
+      .sort();
+    const expectedSources = [
+      path.resolve('fixtures/source-root-files/shared/x.ts'),
+      path.resolve('fixtures/source-root-files/src/index.ts')
+    ].sort();
+
+    expect(resolvedSources).toEqual(expectedSources);
+  }
+);
+test.sequential('resolves sourcemap sources when sourceRoot and outDir are both set', async () => {
+  const bundle = await rollup({
+    input: 'fixtures/source-root-outdir/src/index.ts',
+    plugins: [
+      typescript({
+        tsconfig: 'fixtures/source-root-outdir/tsconfig.json'
+      })
+    ],
+    onwarn
+  });
+  const outputFile = path.resolve('fixtures/source-root-outdir/dist/index.js');
+  const [chunk] = await getCode(
+    bundle,
+    {
+      format: 'es',
+      file: outputFile,
+      sourcemap: true
+    },
+    true
+  );
+  const outputDir = path.dirname(outputFile);
+  const resolvedSources = chunk.map.sources.map((source) => path.resolve(outputDir, source)).sort();
+  const expectedSources = [
+    path.resolve('fixtures/source-root-outdir/src/foo/foo.ts'),
+    path.resolve('fixtures/source-root-outdir/src/index.ts')
+  ].sort();
+
+  expect(resolvedSources).toEqual(expectedSources);
+});
 test.sequential('should not fail if source maps are off', async () => {
   await expectNoError(
     rollup({

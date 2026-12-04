@@ -4,7 +4,7 @@ import { promises as fs } from 'fs';
 
 import type typescript from 'typescript';
 
-import type { OutputOptions, PluginContext, SourceDescription } from 'rollup';
+import type { ExistingRawSourceMap, OutputOptions, PluginContext, SourceDescription } from 'rollup';
 import type { ParsedCommandLine } from 'typescript';
 
 import type TSCache from './tscache';
@@ -88,9 +88,42 @@ export default function findTypescriptOutput(
 
   return {
     code: getEmittedFile(codeFile, emittedFiles, tsCache),
-    map: getEmittedFile(mapFile, emittedFiles, tsCache),
+    map: adjustSourceMapForRollup(getEmittedFile(mapFile, emittedFiles, tsCache), id),
     declarations: emittedFileNames.filter((name) => name !== codeFile && name !== mapFile)
   };
+}
+
+/**
+ * Rollup resolves each entry as `path.resolve(dirname(id), sourceRoot, source)`.
+ * Without `outFile`, TypeScript writes one map per input and that map's only source is
+ * the input file, so the path relative to `dirname(id)` is the file name. Drop `sourceRoot`
+ * after rewriting it. Absolute and URL `sourceRoot` values are returned unchanged.
+ */
+function adjustSourceMapForRollup(map: string | undefined, id: string): string | undefined {
+  if (!map) return map;
+
+  let parsed: ExistingRawSourceMap;
+  try {
+    parsed = JSON.parse(map) as ExistingRawSourceMap;
+  } catch {
+    return map;
+  }
+
+  const { sourceRoot, sources } = parsed;
+  if (!sourceRoot || !isRelativePath(sourceRoot)) return map;
+  if (!sources || sources.length !== 1 || !isRelativePath(sources[0])) return map;
+
+  parsed.sources = [normalizePath(path.basename(id))];
+  delete parsed.sourceRoot;
+
+  return JSON.stringify(parsed);
+}
+
+function isRelativePath(value: string): boolean {
+  // `scheme://` covers http(s) and similar roots. Drive-letter paths stay absolute via path.isAbsolute.
+  return (
+    !/^[a-z][a-z0-9+.-]*:\/\//i.test(value) && !value.startsWith('//') && !path.isAbsolute(value)
+  );
 }
 
 export function normalizePath(fileName: string) {
