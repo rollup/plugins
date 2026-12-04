@@ -1,5 +1,13 @@
 # @rollup/plugin-yaml ChangeLog
 
+## v5.1.0
+
+_2026-12-04_
+
+### Features
+
+- yaml: support yaml files imported with import attributes in Rollup 5 ([#2051](https://github.com/rollup/plugins/issues/2051))
+
 ## v5.0.1
 
 _2026-10-21_
