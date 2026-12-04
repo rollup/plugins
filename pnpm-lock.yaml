@@ -852,8 +852,8 @@ importers:
   packages/url:
     dependencies:
       '@rollup/pluginutils':
-        specifier: ^5.0.1
-        version: 5.0.1(rollup@4.68.9)
+        specifier: ^5.6.0
+        version: 5.6.0(rollup@5.0.0-5)
       make-dir:
         specifier: ^3.1.0
         version: 3.1.0
@@ -868,8 +868,8 @@ importers:
         specifier: ^11.1.0
         version: 11.1.0
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-5
       rollup-earliest:
         specifier: npm:rollup@1.20.0
         version: rollup@1.20.0
