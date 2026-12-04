@@ -1,5 +1,13 @@
 # @rollup/plugin-commonjs ChangeLog
 
+## v29.1.0
+
+_2026-12-04_
+
+### Features
+
+- commonjs: support Rollup 5 and import attributes ([#2057](https://github.com/rollup/plugins/issues/2057))
+
 ## v29.0.3
 
 _2026-05-29_
