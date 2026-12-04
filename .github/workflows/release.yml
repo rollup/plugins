@@ -5,6 +5,17 @@ on:
     branches:
       - master
   workflow_dispatch:
+    inputs:
+      packages:
+        description: 'pnpm filter for the packages to release (e.g. "./packages/beep ./packages/run")'
+        required: false
+        default: '[HEAD^]'
+        type: string
+
+concurrency:
+  # Skipped release commits get their own group so they never queue or cancel a real run.
+  group: ${{ (startsWith(github.event.head_commit.message || '', 'chore(release):') || startsWith(github.event.head_commit.message || '', 'chore(repo):')) && github.run_id || 'release-packages' }}
+  cancel-in-progress: false
 
 permissions:
   # Jobs requiring OIDC (e.g., npm publish) must request `id-token: write` at the job level.
@@ -26,6 +37,10 @@ jobs:
     runs-on: ubuntu-latest
 
     name: release
+
+    env:
+      RELEASE_FILTER: ${{ inputs.packages || '[HEAD^]' }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
 
     steps:
       - name: Checkout Commit
@@ -85,7 +100,19 @@ jobs:
         run: pnpm lint
 
       - name: Run Tests
-        run: pnpm --filter [HEAD^] test
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -f
+          filters=()
+          for token in ${RELEASE_FILTER:-}; do
+            filters+=(--filter "$token")
+          done
+          if [ "${#filters[@]}" -eq 0 ]; then
+            echo "RELEASE_FILTER is empty; nothing to test"
+            exit 0
+          fi
+          pnpm "${filters[@]}" test
 
       - name: OIDC Preflight
         shell: bash
@@ -99,15 +126,13 @@ jobs:
           echo "OIDC env vars detected."
 
       - name: Release and Publish Packages
-        run: pnpm --filter [HEAD^] --workspace-concurrency=1 release
+        run: ./.github/scripts/release.sh
 
-      - name: Push Release and Cleanup
-        run: |
-          set -euo pipefail
-          DEFAULT_BRANCH="${{ github.event.repository.default_branch }}"
-          pnpm lint:docs
-          git add . && git commit --amend --no-edit
-          git pull origin "${DEFAULT_BRANCH}" --no-edit
-          git rebase
-          git push origin HEAD:"${DEFAULT_BRANCH}"
-          git push origin HEAD:"${DEFAULT_BRANCH}" --tags
+      - name: Upload Release State On Failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-state-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release-state
+          if-no-files-found: ignore
+          retention-days: 7
