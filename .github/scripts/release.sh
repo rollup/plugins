@@ -142,6 +142,7 @@ released=
 failed=
 diverged=
 not_attempted=
+no_commits=
 run_tags=
 incomplete=
 
@@ -191,6 +192,7 @@ for rel in $selected; do
       failed="$failed $name@$version"
     else
       note "$name has no matching commits; skipped"
+      no_commits="$no_commits ./$rel"
     fi
     continue
   fi
@@ -273,11 +275,18 @@ for rel in $selected; do
   fi
 done
 
-printf '### Release\n\n- released:%s\n- failed:%s\n- diverged:%s\n- not attempted:%s\n' \
-  "${released:- none}" "${failed:- none}" "${diverged:- none}" "${not_attempted:- none}" >>"$summary"
+printf '### Release\n\n- released:%s\n- failed:%s\n- diverged:%s\n- not attempted:%s\n- no matching commits:%s\n' \
+  "${released:- none}" "${failed:- none}" "${diverged:- none}" "${not_attempted:- none}" \
+  "${no_commits:- none}" >>"$summary"
 
 if [ -n "${not_attempted# }" ]; then
   printf '\nnot attempted — re-dispatch with packages=%s\n' "${not_attempted# }" >>"$summary"
 fi
 
-[ -z "${failed# }" ] && [ -z "${diverged# }" ] && [ -z "$incomplete" ]
+no_release=0
+if [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ] && [ -z "${released# }" ]; then
+  report "workflow_dispatch released no package; nothing was published"
+  no_release=1
+fi
+
+[ -z "${failed# }" ] && [ -z "${diverged# }" ] && [ -z "$incomplete" ] && [ "$no_release" -eq 0 ]
