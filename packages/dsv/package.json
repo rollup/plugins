@@ -45,7 +45,7 @@
     "rollup-plugin"
   ],
   "peerDependencies": {
-    "rollup": "^2.78.0||^3.0.0||^4.0.0"
+    "rollup": "^2.78.0||^3.0.0||^4.0.0||^5.0.0"
   },
   "peerDependenciesMeta": {
     "rollup": {
@@ -53,7 +53,7 @@
     }
   },
   "dependencies": {
-    "@rollup/pluginutils": "^5.0.1",
+    "@rollup/pluginutils": "^5.6.0",
     "@types/d3-dsv": "^3.0.0",
     "d3-dsv": "2.0.0",
     "strip-bom": "^4.0.0",
@@ -61,7 +61,7 @@
   },
   "devDependencies": {
     "del-cli": "^5.0.0",
-    "rollup": "catalog:",
+    "rollup": "catalog:rollup-next",
     "rollup-earliest": "npm:rollup@2.78.0"
   },
   "types": "./types/index.d.ts"
