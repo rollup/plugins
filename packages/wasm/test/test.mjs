@@ -3,7 +3,7 @@ import { sep, posix, join } from 'path';
 import { fileURLToPath } from 'url';
 import { Worker } from 'worker_threads';
 
-import { rollup } from 'rollup';
+import { rollup, VERSION } from 'rollup';
 import globby from 'globby';
 import { test, expect } from 'vitest';
 import del from 'del';
@@ -17,6 +17,7 @@ const avaAssertions = {
     expect(actual).toBe(expected);
   }
 };
+const [rollupMajor] = VERSION.split('.').map(Number);
 const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
 const DIRNAME = fileURLToPath(new URL('.', import.meta.url));
 process.chdir(DIRNAME);
@@ -40,6 +41,7 @@ const getFileVariantCode = (targetEnv) =>
       })
     ]
   }).then(getCode);
+
 test('async compiling', async () => {
   expect.assertions(2);
   const bundle = await rollup({
@@ -70,6 +72,33 @@ test('fetching WASM from separate file', async () => {
   expect(await globby(glob)).toMatchSnapshot();
   await del(outputDir);
 });
+test.skipIf(rollupMajor < 5)('loads wasm imported with import attributes', async () => {
+  expect.assertions(1);
+  const bundle = await rollup({
+    input: 'fixtures/attributes.js',
+    plugins: [wasmPlugin()]
+  });
+  await testBundle(avaAssertions, bundle);
+});
+test.skipIf(rollupMajor < 5)(
+  'emits one asset when the same wasm is imported with and without attributes',
+  async () => {
+    expect.assertions(3);
+    const warnings = [];
+    const bundle = await rollup({
+      input: 'fixtures/attributes-and-plain.js',
+      plugins: [wasmPlugin({ maxFileSize: 0, fileName: '[name][extname]' })],
+      onwarn: (warning) => warnings.push(warning)
+    });
+    const { output } = await bundle.generate({ format: 'cjs' });
+    const [chunk, ...assets] = output;
+    expect(assets.map(({ fileName }) => fileName)).toEqual(['sample.wasm']);
+    expect(chunk.code.match(/_loadWasmModule\(0, 'sample\.wasm', null, imports\)/g)).toHaveLength(
+      2
+    );
+    expect(warnings).toEqual([]);
+  }
+);
 test('complex module decoding', async () => {
   expect.assertions(2);
   const bundle = await rollup({
