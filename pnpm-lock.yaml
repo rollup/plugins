@@ -544,18 +544,18 @@ importers:
   packages/legacy:
     dependencies:
       '@rollup/pluginutils':
-        specifier: ^5.0.1
-        version: 5.0.1(rollup@4.68.9)
+        specifier: ^5.6.0
+        version: 5.6.0(rollup@5.0.0-5)
     devDependencies:
       '@rollup/plugin-buble':
         specifier: ^1.0.0
-        version: 1.0.0(rollup@4.68.9)
+        version: 1.0.0(rollup@5.0.0-5)
       del-cli:
         specifier: ^5.0.0
         version: 5.0.0
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-5
       rollup-earliest:
         specifier: npm:rollup@1.20.0
         version: rollup@1.20.0
