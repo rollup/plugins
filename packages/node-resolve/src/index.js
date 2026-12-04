@@ -312,7 +312,8 @@ export function nodeResolve(opts = {}) {
           importer = undefined;
         }
 
-        const resolved = await resolveLikeNode(this, importee, importer, custom);
+        const rawImporter = importer && (resolveOptions.importerRawId || importer);
+        const resolved = await resolveLikeNode(this, importee, rawImporter, custom);
         if (resolved) {
           // This way, plugins may attach additional meta information to the
           // resolved id or make it external. We do not skip node-resolve here
@@ -342,8 +343,9 @@ export function nodeResolve(opts = {}) {
       }
     },
 
-    load(importee) {
-      if (importee === ES6_BROWSER_EMPTY) {
+    load(id, loadOptions) {
+      const rawId = (loadOptions && loadOptions.rawId) || id;
+      if (rawId === ES6_BROWSER_EMPTY) {
         return 'export default {};';
       }
       return null;
