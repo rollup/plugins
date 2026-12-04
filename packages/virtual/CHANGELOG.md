@@ -1,5 +1,13 @@
 # @rollup/plugin-virtual ChangeLog
 
+## v3.1.0
+
+_2026-12-04_
+
+### Features
+
+- virtual: support virtual modules imported with import attributes in Rollup 5 ([#2054](https://github.com/rollup/plugins/issues/2054))
+
 ## v3.0.3
 
 _2026-10-21_
