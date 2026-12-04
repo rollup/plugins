@@ -920,8 +920,8 @@ importers:
   packages/yaml:
     dependencies:
       '@rollup/pluginutils':
-        specifier: ^5.3.0
-        version: 5.3.0(rollup@4.68.9)
+        specifier: ^5.6.0
+        version: 5.6.0(rollup@5.0.0-5)
       js-yaml:
         specifier: ^4.1.0
         version: 4.1.0
@@ -931,13 +931,13 @@ importers:
     devDependencies:
       '@rollup/plugin-node-resolve':
         specifier: ^15.0.0
-        version: 15.0.0(rollup@4.68.9)
+        version: 15.0.0(rollup@5.0.0-5)
       del-cli:
         specifier: ^5.0.0
         version: 5.0.0
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-5
       rollup-earliest:
         specifier: npm:rollup@2.78.0
         version: rollup@2.78.0
