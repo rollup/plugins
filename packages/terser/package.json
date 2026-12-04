@@ -1,6 +1,6 @@
 {
   "name": "@rollup/plugin-terser",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "publishConfig": {
     "access": "public"
   },
