@@ -1,6 +1,6 @@
 {
   "name": "@rollup/plugin-buble",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "publishConfig": {
     "access": "public"
   },
@@ -55,7 +55,7 @@
     "rollup-plugin"
   ],
   "peerDependencies": {
-    "rollup": "^1.20.0||^2.0.0||^3.0.0||^4.0.0"
+    "rollup": "^1.20.0||^2.0.0||^3.0.0||^4.0.0||^5.0.0"
   },
   "peerDependenciesMeta": {
     "rollup": {
@@ -63,14 +63,14 @@
     }
   },
   "dependencies": {
-    "@rollup/pluginutils": "^5.0.1",
+    "@rollup/pluginutils": "^5.6.0",
     "@types/buble": "^0.19.2",
     "buble": "^0.20.0"
   },
   "devDependencies": {
     "@rollup/plugin-typescript": "^9.0.1",
     "del-cli": "^5.0.0",
-    "rollup": "catalog:",
+    "rollup": "catalog:rollup-next",
     "rollup-earliest": "npm:rollup@1.20.0",
     "source-map": "^0.7.4",
     "typescript": "^4.8.3"

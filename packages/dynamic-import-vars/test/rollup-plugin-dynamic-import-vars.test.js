@@ -1,7 +1,9 @@
 /* eslint-disable import/no-unresolved */
 
-const { join } = require('path');
+const { readFileSync } = require('fs');
+const { basename, join } = require('path');
 
+const acorn = require('acorn');
 const { rollup, VERSION } = require('rollup');
 
 const dynamicImportVars = require('current-package');
@@ -9,6 +11,18 @@ const dynamicImportVars = require('current-package');
 const [rollupMajor, rollupMinor] = VERSION.split('.').map(Number);
 
 process.chdir(join(__dirname, 'fixtures'));
+
+const parseModule = (code) => acorn.parse(code, { ecmaVersion: 2022, sourceType: 'module' });
+
+function transformFixture(plugin, file, id, transformOptions, context = {}) {
+  return plugin.transform.call(
+    { parse: parseModule, ...context },
+    readFileSync(file, 'utf8'),
+    id,
+    transformOptions
+  );
+}
+
 test('single dir', async () => {
   const bundle = await rollup({
     input: 'fixture-single-dir.js',
@@ -235,4 +249,62 @@ test('warns if no files in dir when `errorWhenNoFilesFound` and `warnOnError` ar
     }
   });
   expect(warningEmitted).toBe(true);
+});
+test.skipIf(rollupMajor < 5)(
+  'resolves dynamic imports of modules imported with attributes',
+  async () => {
+    const bundle = await rollup({
+      input: 'fixture-attributes.js',
+      plugins: [
+        dynamicImportVars({
+          include: '**/attribute-target.js'
+        })
+      ]
+    });
+    const { output } = await bundle.generate({
+      format: 'es'
+    });
+    expect(output[0].code).toContain('__variableDynamicImportRuntime0__');
+    expect(output[0].code).toContain(`case './module-dir-a/module-a-1.js'`);
+    expect(output[0].code).toContain(`case './module-dir-a/module-a-2.js'`);
+  }
+);
+test('reports the rawId when a glob does not resolve any files', () => {
+  const rawId = require.resolve('./fixtures/fixture-no-files.js');
+  const id = `${rawId}?attributes=%7B%22type%22%3A%22json%22%7D`;
+  const plugin = dynamicImportVars({
+    include: '**/fixture-no-files.js',
+    errorWhenNoFilesFound: true
+  });
+  let thrown;
+  try {
+    transformFixture(
+      plugin,
+      rawId,
+      id,
+      { rawId },
+      {
+        error(error) {
+          throw error;
+        }
+      }
+    );
+  } catch (error) {
+    thrown = error;
+  }
+  expect(thrown.message).toBe(
+    `No files found in ./module-dir-c/*.js when trying to dynamically load concatted string from ${rawId}`
+  );
+  expect(thrown.message).not.toContain('attributes=');
+});
+test('reports the rawId as the sourcemap file', () => {
+  const rawId = require.resolve('./fixtures/fixture-single-dir.js');
+  const id = `${rawId}?attributes=%7B%22type%22%3A%22json%22%7D`;
+  const result = transformFixture(
+    dynamicImportVars({ include: '**/fixture-single-dir.js' }),
+    rawId,
+    id,
+    { rawId }
+  );
+  expect(result.map.file).toBe(basename(rawId));
 });

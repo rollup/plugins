@@ -1,6 +1,6 @@
 {
   "name": "@rollup/plugin-legacy",
-  "version": "3.0.2",
+  "version": "3.1.0",
   "publishConfig": {
     "access": "public"
   },
@@ -50,7 +50,7 @@
     "rollup-plugin"
   ],
   "peerDependencies": {
-    "rollup": "^1.20.0||^2.0.0||^3.0.0||^4.0.0"
+    "rollup": "^1.20.0||^2.0.0||^3.0.0||^4.0.0||^5.0.0"
   },
   "peerDependenciesMeta": {
     "rollup": {
@@ -58,12 +58,12 @@
     }
   },
   "dependencies": {
-    "@rollup/pluginutils": "^5.0.1"
+    "@rollup/pluginutils": "^5.6.0"
   },
   "devDependencies": {
     "@rollup/plugin-buble": "^1.0.0",
     "del-cli": "^5.0.0",
-    "rollup": "catalog:",
+    "rollup": "catalog:rollup-next",
     "rollup-earliest": "npm:rollup@1.20.0"
   },
   "types": "./types/index.d.ts"
