@@ -812,8 +812,8 @@ importers:
   packages/typescript:
     dependencies:
       '@rollup/pluginutils':
-        specifier: ^5.1.0
-        version: 5.1.0(rollup@4.68.9)
+        specifier: ^5.6.0
+        version: 5.6.0(rollup@5.0.0-6)
       resolve:
         specifier: ^1.22.1
         version: 1.22.1
@@ -823,16 +823,16 @@ importers:
     devDependencies:
       '@rollup/plugin-buble':
         specifier: ^1.0.0
-        version: 1.0.0(rollup@4.68.9)
+        version: 1.0.0(rollup@5.0.0-6)
       '@rollup/plugin-commonjs':
         specifier: ^23.0.0
-        version: 23.0.0(rollup@4.68.9)
+        version: 23.0.0(rollup@5.0.0-6)
       '@rollup/plugin-commonjs-earliest':
         specifier: npm:@rollup/plugin-commonjs@14.0.0
-        version: '@rollup/plugin-commonjs@14.0.0(rollup@4.68.9)'
+        version: '@rollup/plugin-commonjs@14.0.0(rollup@5.0.0-6)'
       '@types/node':
-        specifier: ^14.18.30
-        version: 14.18.31
+        specifier: ^20.19.0
+        version: 20.19.23
       '@types/resolve':
         specifier: ^1.20.2
         version: 1.20.2
@@ -840,8 +840,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-6
       rollup-earliest:
         specifier: npm:rollup@2.14.0
         version: rollup@2.14.0
@@ -6811,27 +6811,16 @@ snapshots:
     optionalDependencies:
       rollup: 5.0.0-6
 
-  '@rollup/plugin-commonjs@14.0.0(rollup@4.68.9)':
+  '@rollup/plugin-commonjs@14.0.0(rollup@5.0.0-6)':
     dependencies:
-      '@rollup/pluginutils': 3.1.0(rollup@4.68.9)
+      '@rollup/pluginutils': 3.1.0(rollup@5.0.0-6)
       commondir: 1.0.1
       estree-walker: 1.0.1
       glob: 7.2.3
       is-reference: 1.2.1
       magic-string: 0.25.9
       resolve: 1.22.1
-      rollup: 4.68.9
-
-  '@rollup/plugin-commonjs@23.0.0(rollup@4.68.9)':
-    dependencies:
-      '@rollup/pluginutils': 4.2.1
-      commondir: 1.0.1
-      estree-walker: 2.0.2
-      glob: 8.1.0
-      is-reference: 1.2.1
-      magic-string: 0.26.7
-    optionalDependencies:
-      rollup: 4.68.9
+      rollup: 5.0.0-6
 
   '@rollup/plugin-commonjs@23.0.0(rollup@5.0.0-6)':
     dependencies:
@@ -7275,7 +7264,7 @@ snapshots:
     dependencies:
       '@types/http-cache-semantics': 4.0.1
       '@types/keyv': 3.1.4
-      '@types/node': 20.19.23
+      '@types/node': 14.18.30
       '@types/responselike': 1.0.0
 
   '@types/chai@5.2.3':
@@ -7308,7 +7297,7 @@ snapshots:
 
   '@types/keyv@3.1.4':
     dependencies:
-      '@types/node': 20.19.23
+      '@types/node': 14.18.30
 
   '@types/minimist@1.2.2': {}
 
@@ -7336,7 +7325,7 @@ snapshots:
 
   '@types/responselike@1.0.0':
     dependencies:
-      '@types/node': 20.19.23
+      '@types/node': 14.18.30
 
   '@types/semver@7.3.12': {}
 

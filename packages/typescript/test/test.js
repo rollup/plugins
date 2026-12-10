@@ -16,6 +16,8 @@ const hasBundleClose = rollupMajor > 2 || (rollupMajor === 2 && rollupMinor >= 3
 // rollup 4.13.0 augments plugin warnings and errors with a "[plugin <name>]" message prefix
 // and, if the log has a location, an additional "relativeId (line:column)" segment
 const hasAugmentedPluginLogs = rollupMajor > 4 || (rollupMajor === 4 && rollupMinor >= 13);
+// rollup 4.70.0 keeps the unprefixed message of augmented plugin logs as originalMessage
+const hasOriginalMessage = rollupMajor > 4 || (rollupMajor === 4 && rollupMinor >= 70);
 
 beforeEach(() => process.chdir(__dirname));
 const outputOptions = {
@@ -396,6 +398,12 @@ test.sequential('warns for invalid module types', async () => {
     // rollup marks augmented warnings with an internal symbol; include it in the expectation
     for (const [index, warning] of warnings.entries()) {
       expectedWarnings[index][Object.getOwnPropertySymbols(warning)[0]] = true;
+    }
+  }
+  if (hasOriginalMessage) {
+    // rollup stores the message without the "[plugin <name>]" prefix as originalMessage
+    for (const warning of expectedWarnings) {
+      warning.originalMessage = warning.message.replace('[plugin typescript] ', '');
     }
   }
   expect(warnings).toEqual(expectedWarnings);
@@ -814,6 +822,12 @@ test.sequential('should throw on bad options', async () => {
     // rollup marks augmented warnings with an internal symbol; include it in the expectation
     for (const [index, warning] of warnings.entries()) {
       expectedWarnings[index][Object.getOwnPropertySymbols(warning)[0]] = true;
+    }
+  }
+  if (hasOriginalMessage) {
+    // rollup stores the message without the "[plugin <name>]" prefix as originalMessage
+    for (const warning of expectedWarnings) {
+      warning.originalMessage = warning.message.replace('[plugin typescript] ', '');
     }
   }
   expect(warnings).toEqual(expectedWarnings);
@@ -2268,4 +2282,78 @@ test.sequential('defaults to legacy behavior: reuses factories across watch rebu
     }
     if (fs.existsSync(outputJs)) fs.unlinkSync(outputJs);
   }
+});
+
+const importAttributesPlugin = (pluginOptions = {}) =>
+  typescript({
+    include: '**/import-attributes/*.ts',
+    tsconfig: 'fixtures/import-attributes/tsconfig.json',
+    ...pluginOptions
+  });
+
+test
+  .skipIf(rollupMajor < 5)
+  .sequential('transforms files that are imported with import attributes', async () => {
+    const bundle = await rollup({
+      input: 'fixtures/import-attributes/entry.js',
+      plugins: [importAttributesPlugin()],
+      onwarn
+    });
+    const code = await getCode(bundle, outputOptions);
+    expect(code.includes('number'), code).toBe(false);
+    expect(code.includes('const'), code).toBe(false);
+  });
+
+test
+  .skipIf(rollupMajor < 5)
+  .sequential('watches the file that is imported with import attributes', async () => {
+    const bundle = await rollup({
+      input: 'fixtures/import-attributes/entry.js',
+      plugins: [importAttributesPlugin()],
+      onwarn
+    });
+    await getCode(bundle, outputOptions);
+    const watchedFiles = bundle.watchFiles.map((id) => id.split(path.sep).join('/'));
+    expect(
+      watchedFiles.filter((id) => id.includes('?attributes=')),
+      watchedFiles
+    ).toEqual([]);
+    expect(
+      watchedFiles.some((id) => id.endsWith('fixtures/import-attributes/target.ts')),
+      watchedFiles
+    ).toBe(true);
+  });
+
+test.sequential(
+  'resolves the import condition for modules imported with import attributes',
+  async () => {
+    const plugin = typescript({ tsconfig: 'fixtures/resolve-importer-raw-id/tsconfig.json' });
+    const importer = path.resolve('fixtures/resolve-importer-raw-id/entry.mts');
+    const compositeImporter = `${importer}?attributes=%7B%22type%22%3A%22json%22%7D`;
+    const resolve = (resolveOptions) =>
+      plugin.resolveId.call({ addWatchFile() {} }, '#dep', compositeImporter, resolveOptions);
+
+    expect(resolve({ importerRawId: importer })).toBe(
+      path.resolve('fixtures/resolve-importer-raw-id/imported-import.ts')
+    );
+    expect(resolve({})).toBe(path.resolve('fixtures/resolve-importer-raw-id/imported-require.ts'));
+  }
+);
+
+test.sequential('load hook works without hook options', async () => {
+  const plugin = typescript({
+    tsconfig: 'fixtures/basic/tsconfig.json'
+  });
+  await rollup({
+    input: 'fixtures/basic/main.ts',
+    plugins: [plugin],
+    onwarn
+  });
+  const output = await plugin.load.call(
+    {
+      addWatchFile() {}
+    },
+    path.resolve('fixtures/basic/main.ts')
+  );
+  expect(output.code.includes('var answer = 42'), output.code).toBe(true);
 });
