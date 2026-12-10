@@ -1,6 +1,7 @@
 import * as nodePath from 'path';
 import { fileURLToPath } from 'url';
 
+import { version as babelVersion } from '@babel/core';
 import { test, expect } from 'vitest';
 import { rollup, VERSION } from 'rollup';
 
@@ -13,6 +14,16 @@ const [rollupMajor, rollupMinor] = VERSION.split('.').map(Number);
 const hasAugmentedPluginLogs = rollupMajor > 4 || (rollupMajor === 4 && rollupMinor >= 13);
 const DIRNAME = fileURLToPath(new URL('.', import.meta.url));
 const FIXTURES = `${DIRNAME}/fixtures/`;
+const BABEL_8 = babelVersion.startsWith('8.');
+
+/**
+ * Babel 8 preset-env targets browserslist `defaults` when no
+ * targets are set; Babel 7 compiled everything to ES5. Pin ES5
+ * so expectations hold on both majors.
+ */
+process.env.BROWSERSLIST = 'ie 11';
+const ESM = BABEL_8 ? '' : 'esm/';
+const DEFAULT = BABEL_8 ? '.default' : '';
 function getLocation(source, charIndex) {
   const lines = source.split('\n');
   const len = lines.length;
@@ -71,14 +82,7 @@ test("allows transform-runtime to be used with `useESModules: false` (the defaul
     'runtime-helpers/main.js',
     {
       presets: ['@babel/env'],
-      plugins: [
-        [
-          '@babel/transform-runtime',
-          {
-            useESModules: false
-          }
-        ]
-      ]
+      plugins: ['@babel/transform-runtime']
     },
     {
       format: 'cjs'
@@ -86,8 +90,8 @@ test("allows transform-runtime to be used with `useESModules: false` (the defaul
   );
   expect(code).toBe(`'use strict';
 
-var _createClass = require("@babel/runtime/helpers/createClass");
-var _classCallCheck = require("@babel/runtime/helpers/classCallCheck");
+var _createClass = require("@babel/runtime/helpers/createClass")${DEFAULT};
+var _classCallCheck = require("@babel/runtime/helpers/classCallCheck")${DEFAULT};
 var Foo = /*#__PURE__*/_createClass(function Foo() {
   _classCallCheck(this, Foo);
 });
@@ -100,20 +104,15 @@ test("allows transform-runtime to be used with `useESModules: true` and `format:
     {
       presets: ['@babel/env'],
       plugins: [
-        [
-          '@babel/transform-runtime',
-          {
-            useESModules: true
-          }
-        ]
+        BABEL_8 ? '@babel/transform-runtime' : ['@babel/transform-runtime', { useESModules: true }]
       ]
     },
     {
       format: 'es'
     }
   );
-  expect(code).toBe(`import _createClass from "@babel/runtime/helpers/esm/createClass";
-import _classCallCheck from "@babel/runtime/helpers/esm/classCallCheck";
+  expect(code).toBe(`import _createClass from "@babel/runtime/helpers/${ESM}createClass";
+import _classCallCheck from "@babel/runtime/helpers/${ESM}classCallCheck";
 var Foo = /*#__PURE__*/_createClass(function Foo() {
   _classCallCheck(this, Foo);
 });
@@ -147,7 +146,7 @@ test('generates sourcemap by default', async () => {
     source: 'test/fixtures/class/main.js'.split(nodePath.sep).join('/'),
     line: 3,
     column: 12,
-    name: target
+    name: BABEL_8 ? null : target
   });
 });
 test('allows using external-helpers plugin even if the externalHelpers flag is not passed', async () => {
@@ -210,7 +209,6 @@ test('transforms all chunks in a code-splitting setup', async () => {
       format: 'es',
       plugins: [
         getBabelOutputPlugin({
-          plugins: ['@babel/syntax-dynamic-import'],
           presets: ['@babel/env']
         })
       ]
