@@ -1,6 +1,6 @@
 {
   "name": "@rollup/plugin-strip",
-  "version": "3.0.4",
+  "version": "3.1.0",
   "publishConfig": {
     "access": "public"
   },
@@ -33,7 +33,8 @@
     "prerelease": "pnpm build",
     "pretest": "pnpm build",
     "release": "pnpm --workspace-root package:release $(pwd)",
-    "test": "vitest --config ../../.config/vitest.config.mts run"
+    "test": "vitest --config ../../.config/vitest.config.mts run",
+    "test:earliest": "pnpm test -- --mode earliest"
   },
   "files": [
     "dist",
@@ -48,7 +49,7 @@
     "rollup-plugin"
   ],
   "peerDependencies": {
-    "rollup": "^1.20.0||^2.0.0||^3.0.0||^4.0.0"
+    "rollup": "^1.20.0||^2.0.0||^3.0.0||^4.0.0||^5.0.0"
   },
   "peerDependenciesMeta": {
     "rollup": {
@@ -56,13 +57,14 @@
     }
   },
   "dependencies": {
-    "@rollup/pluginutils": "^5.0.1",
+    "@rollup/pluginutils": "^5.6.0",
     "estree-walker": "^2.0.2",
     "magic-string": "^0.30.3"
   },
   "devDependencies": {
     "acorn": "^8.8.0",
-    "rollup": "^4.0.0-24"
+    "rollup": "catalog:rollup-next",
+    "rollup-earliest": "npm:rollup@1.20.0"
   },
   "types": "./types/index.d.ts"
 }

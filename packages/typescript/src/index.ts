@@ -209,15 +209,17 @@ export default function typescript(options: RollupTypescriptOptions = {}): Plugi
       validatePaths(this, parsedOptions.options, outputOptions);
     },
 
-    resolveId(importee, importer) {
+    resolveId(importee, importer, resolveOptions?: { importerRawId?: string }) {
       if (importee === 'tslib') {
         return tslib;
       }
 
       if (!importer) return null;
 
+      const rawImporter = (resolveOptions && resolveOptions.importerRawId) || importer;
+
       // Convert path from windows separators to posix separators
-      const containingFile = normalizePath(importer);
+      const containingFile = normalizePath(rawImporter);
 
       // when using node16 or nodenext module resolution, we need to tell ts if
       // we are resolving to a commonjs or esnext module
@@ -244,19 +246,21 @@ export default function typescript(options: RollupTypescriptOptions = {}): Plugi
       return null;
     },
 
-    async load(id) {
+    async load(id, loadOptions?: { rawId?: string }) {
+      const rawId = (loadOptions && loadOptions.rawId) || id;
+
       if (!filter(id)) return null;
 
-      this.addWatchFile(id);
+      this.addWatchFile(rawId);
       await watchProgramHelper.wait();
 
-      const fileName = normalizePath(id);
+      const fileName = normalizePath(rawId);
       if (!parsedOptions.fileNames.includes(fileName)) {
         // Discovered new file that was not known when originally parsing the TypeScript config
         parsedOptions.fileNames.push(fileName);
       }
 
-      const output = findTypescriptOutput(ts, parsedOptions, id, emittedFiles, tsCache);
+      const output = findTypescriptOutput(ts, parsedOptions, rawId, emittedFiles, tsCache);
 
       return output.code != null ? (output as SourceDescription) : null;
     },

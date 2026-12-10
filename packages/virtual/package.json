@@ -1,6 +1,6 @@
 {
   "name": "@rollup/plugin-virtual",
-  "version": "3.0.2",
+  "version": "3.1.0",
   "publishConfig": {
     "access": "public"
   },
@@ -16,8 +16,14 @@
   "main": "./dist/cjs/index.js",
   "module": "./dist/es/index.js",
   "exports": {
-    "types": "./types/index.d.ts",
-    "import": "./dist/es/index.js",
+    "import": {
+      "types": "./types/index.d.mts",
+      "default": "./dist/es/index.js"
+    },
+    "require": {
+      "types": "./types/index.d.ts",
+      "default": "./dist/cjs/index.js"
+    },
     "default": "./dist/cjs/index.js"
   },
   "engines": {
@@ -35,7 +41,8 @@
     "pretest": "pnpm build",
     "release": "pnpm --workspace-root package:release $(pwd)",
     "test": "vitest --config ../../.config/vitest.config.mts run",
-    "test:ts": "tsc --noEmit"
+    "test:earliest": "pnpm test -- --mode earliest",
+    "test:ts": "tsc --noEmit && vitest --config ../../.config/vitest.config.mts run test/types.test.js"
   },
   "files": [
     "dist",
@@ -54,7 +61,7 @@
     "rollup-plugin"
   ],
   "peerDependencies": {
-    "rollup": "^1.20.0||^2.0.0||^3.0.0||^4.0.0"
+    "rollup": "^1.20.0||^2.0.0||^3.0.0||^4.0.0||^5.0.0"
   },
   "peerDependenciesMeta": {
     "rollup": {
@@ -64,8 +71,9 @@
   "devDependencies": {
     "@rollup/plugin-node-resolve": "^15.0.0",
     "@rollup/plugin-typescript": "^9.0.1",
-    "rollup": "^4.0.0-24",
-    "typescript": "^4.8.3"
+    "rollup": "catalog:rollup-next",
+    "rollup-earliest": "npm:rollup@1.20.0",
+    "typescript": "catalog:"
   },
   "types": "./types/index.d.ts"
 }

@@ -1,5 +1,13 @@
 # @rollup/plugin-multi-entry ChangeLog
 
+## v7.2.0
+
+_2026-12-04_
+
+### Features
+
+- alias,auto-install,beep,esm-shim,multi-entry,run,terser: support rollup 5 ([#2037](https://github.com/rollup/plugins/issues/2037))
+
 ## v7.1.0
 
 _2025-10-18_

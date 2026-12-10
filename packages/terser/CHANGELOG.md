@@ -1,5 +1,29 @@
 # @rollup/plugin-terser ChangeLog
 
+## v1.1.0
+
+_2026-12-04_
+
+### Features
+
+- alias,auto-install,beep,esm-shim,multi-entry,run,terser: support rollup 5 ([#2037](https://github.com/rollup/plugins/issues/2037))
+
+## v1.0.2
+
+_2026-10-21_
+
+### Updates
+
+- terser: update terser to ^5.49.2 ([#2019](https://github.com/rollup/plugins/issues/2019))
+
+## v1.0.1
+
+_2026-10-21_
+
+### Bugfixes
+
+- terser: share nameCache between chunks by serializing minify tasks ([#2020](https://github.com/rollup/plugins/issues/2020))
+
 ## v1.0.0
 
 _2026-03-05_

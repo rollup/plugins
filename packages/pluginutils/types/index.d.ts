@@ -8,6 +8,17 @@ export interface AttachedScope {
   contains(name: string): boolean;
 }
 
+export interface CreateFilterOptions {
+  /**
+   * @desc Strip the import attribute suffix Rollup 5 appends to module IDs before matching,
+   * so patterns match the path of a module that was imported with attributes.
+   * Set to `false` to match the ID exactly as received.
+   * @default true
+   */
+  allowAttributes?: boolean;
+  resolve?: string | false | null;
+}
+
 export interface DataToEsmOptions {
   compact?: boolean;
   /**
@@ -49,11 +60,13 @@ export function attachScopes(ast: BaseNode, propertyName?: string): AttachedScop
  * Relative paths will be resolved against `process.cwd()` first.
  * If `false`, then the patterns will not be resolved against any directory.
  * This can be useful if you want to create a filter for virtual module names.
+ * If `allowAttributes` is not `false`, the import attribute suffix Rollup 5 appends to module IDs
+ * is stripped before matching.
  */
 export function createFilter(
   include?: FilterPattern,
   exclude?: FilterPattern,
-  options?: { resolve?: string | false | null }
+  options?: CreateFilterOptions
 ): (id: string | unknown) => boolean;
 
 /**
@@ -93,6 +106,13 @@ export function normalizePath(filename: string): string;
 export function prefixRegex(str: string | string[], flags?: string): RegExp;
 
 /**
+ * Removes the import attribute suffix Rollup 5 appends to a module ID.
+ * IDs without attributes, and suffixes that do not decode back to the same ID,
+ * are returned unchanged.
+ */
+export function stripAttributes(id: string): string;
+
+/**
  * Constructs a RegExp that matches a value that has the specified suffix.
  * @param str the string to match.
  * @param flags flags for the RegExp.
@@ -108,6 +128,7 @@ export type MakeLegalIdentifier = typeof makeLegalIdentifier;
 export type NormalizePath = typeof normalizePath;
 export type DataToEsm = typeof dataToEsm;
 export type PrefixRegex = typeof prefixRegex;
+export type StripAttributes = typeof stripAttributes;
 export type SuffixRegex = typeof suffixRegex;
 
 declare const defaultExport: {
@@ -120,6 +141,7 @@ declare const defaultExport: {
   makeLegalIdentifier: MakeLegalIdentifier;
   normalizePath: NormalizePath;
   prefixRegex: PrefixRegex;
+  stripAttributes: StripAttributes;
   suffixRegex: SuffixRegex;
 };
 export default defaultExport;

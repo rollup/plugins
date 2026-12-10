@@ -3,13 +3,22 @@ import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 
 import { describe, it, expect } from 'vitest';
-import { rollup } from 'rollup';
+import { rollup, VERSION } from 'rollup';
 import nodeResolvePlugin from '@rollup/plugin-node-resolve';
 
 import alias from '~package';
 
 const DIRNAME = fileURLToPath(new URL('.', import.meta.url));
 const isWindows = os.platform() === 'win32';
+
+// rollup 4.13.0 added a prefix to plugin warning messages
+const [rollupMajor, rollupMinor] = VERSION.split('.').map(Number);
+const warningPrefix =
+  rollupMajor > 4 || (rollupMajor === 4 && rollupMinor >= 13) ? '[plugin alias] ' : '';
+// rollup 5 always passes "importerAttributes" and "importerRawId" to resolveId;
+// rollup 4.57+ only adds "importerAttributes", and only when the importer has some
+const rollup5ImporterOptions =
+  rollupMajor >= 5 ? { importerAttributes: {}, importerRawId: '/src/importer.js' } : {};
 
 /**
  * Helper function to test configuration with Rollup
@@ -165,6 +174,23 @@ describe('plugin-alias', () => {
       null,
       'this/is/strict'
     ]);
+  });
+
+  it('Replaces string aliases literally', async () => {
+    const result = await resolveAliasWithRollup(
+      {
+        entries: [
+          { find: 'id', replacement: '$$' },
+          { find: 'at', replacement: '$&co' }
+        ]
+      },
+      ['$$', '$&co'],
+      [
+        { source: 'id', importer: '/src/importer.js' },
+        { source: 'at', importer: '/src/importer.js' }
+      ]
+    );
+    expect(result).toEqual(['$$', '$&co']);
   });
 
   it('Will not confuse modules with similar names', async () => {
@@ -397,11 +423,25 @@ describe('plugin-alias', () => {
       ]
     );
     expect(resolverCalls).toEqual([
-      ['entry-point', '/src/importer.js', { attributes: {}, custom: void 0, isEntry: true }],
+      [
+        'entry-point',
+        '/src/importer.js',
+        {
+          attributes: {},
+          custom: void 0,
+          ...rollup5ImporterOptions,
+          isEntry: true
+        }
+      ],
       [
         'non-entry-point',
         '/src/importer.js',
-        { attributes: {}, custom: { test: 42 }, isEntry: false }
+        {
+          attributes: {},
+          custom: { test: 42 },
+          ...rollup5ImporterOptions,
+          isEntry: false
+        }
       ]
     ]);
     expect(result).toEqual(['entry-point', 'non-entry-point']);
@@ -434,11 +474,25 @@ describe('plugin-alias', () => {
       ]
     );
     expect(resolverCalls).toEqual([
-      ['entry-point', '/src/importer.js', { attributes: {}, custom: void 0, isEntry: true }],
+      [
+        'entry-point',
+        '/src/importer.js',
+        {
+          attributes: {},
+          custom: void 0,
+          ...rollup5ImporterOptions,
+          isEntry: true
+        }
+      ],
       [
         'non-entry-point',
         '/src/importer.js',
-        { attributes: {}, custom: { test: 42 }, isEntry: false }
+        {
+          attributes: {},
+          custom: { test: 42 },
+          ...rollup5ImporterOptions,
+          isEntry: false
+        }
       ]
     ]);
     expect(result).toEqual(['entry-point', 'non-entry-point']);
@@ -489,9 +543,9 @@ describe('plugin-alias', () => {
     expect(warnList).toMatchObject([
       {
         message:
-          '[plugin alias] rewrote @/warn-importee.js to test/fixtures/folder/warn-importee.js but was not an absolute path and was not handled by other plugins. ' +
-          'This will lead to duplicated modules for the same path. ' +
-          'To avoid duplicating modules, you should resolve to an absolute path.',
+          `${warningPrefix}rewrote @/warn-importee.js to test/fixtures/folder/warn-importee.js but was not an absolute path and was not handled by other plugins. ` +
+          `This will lead to duplicated modules for the same path. ` +
+          `To avoid duplicating modules, you should resolve to an absolute path.`,
         code: 'PLUGIN_WARNING',
         plugin: 'alias'
       }

@@ -14,7 +14,7 @@ jobs:
 
     strategy:
       matrix:
-        node: ['20', '24']
+        node: ['22', '26']
 
     name: Node v${{ matrix.node }}
 
@@ -76,3 +76,6 @@ jobs:
 
       - name: Run Tests
         run: pnpm --filter "...[origin/master]" ci:coverage
+
+      - name: Run Tests Against Earliest Supported Rollup
+        run: pnpm --filter "...[origin/master]" test:earliest

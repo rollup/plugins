@@ -2,13 +2,22 @@ const path = require('path');
 const fs = require('fs');
 
 const commonjs = require('@rollup/plugin-commonjs');
-const { rollup, watch } = require('rollup');
+const { rollup, VERSION, watch } = require('rollup');
 const ts = require('typescript');
 
 const { evaluateBundle, getCode, getFiles, onwarn } = require('../../../util/test');
 const typescript = require('..');
 
 const { fakeTypescript, forceRemove, waitForWatcherEvent } = require('./helpers');
+
+const [rollupMajor, rollupMinor] = VERSION.split('.').map(Number);
+// bundle.close() was added in rollup 2.35.0
+const hasBundleClose = rollupMajor > 2 || (rollupMajor === 2 && rollupMinor >= 35);
+// rollup 4.13.0 augments plugin warnings and errors with a "[plugin <name>]" message prefix
+// and, if the log has a location, an additional "relativeId (line:column)" segment
+const hasAugmentedPluginLogs = rollupMajor > 4 || (rollupMajor === 4 && rollupMinor >= 13);
+// rollup 4.70.0 keeps the unprefixed message of augmented plugin logs as originalMessage
+const hasOriginalMessage = rollupMajor > 4 || (rollupMajor === 4 && rollupMinor >= 70);
 
 beforeEach(() => process.chdir(__dirname));
 const outputOptions = {
@@ -375,14 +384,29 @@ test.sequential('warns for invalid module types', async () => {
       }
     })
   );
-  expect(warnings).toEqual([
+  const expectedWarnings = [
     {
       code: 'PLUGIN_WARNING',
       plugin: 'typescript',
       pluginCode: 'TS6046',
-      message: `@rollup/plugin-typescript TS6046: Argument for '--module' option must be: 'none', 'commonjs', 'amd', 'system', 'umd', 'es6', 'es2015', 'es2020', 'es2022', 'esnext', 'node16', 'nodenext'.`
+      message: `${
+        hasAugmentedPluginLogs ? '[plugin typescript] ' : ''
+      }@rollup/plugin-typescript TS6046: Argument for '--module' option must be: 'none', 'commonjs', 'amd', 'system', 'umd', 'es6', 'es2015', 'es2020', 'es2022', 'esnext', 'node16', 'nodenext'.`
     }
-  ]);
+  ];
+  if (hasAugmentedPluginLogs) {
+    // rollup marks augmented warnings with an internal symbol; include it in the expectation
+    for (const [index, warning] of warnings.entries()) {
+      expectedWarnings[index][Object.getOwnPropertySymbols(warning)[0]] = true;
+    }
+  }
+  if (hasOriginalMessage) {
+    // rollup stores the message without the "[plugin <name>]" prefix as originalMessage
+    for (const warning of expectedWarnings) {
+      warning.originalMessage = warning.message.replace('[plugin typescript] ', '');
+    }
+  }
+  expect(warnings).toEqual(expectedWarnings);
 });
 test.sequential('ignores case of module types', async () => {
   await expectNoError(
@@ -472,7 +496,13 @@ test.sequential('reports diagnostics and throws if errors occur during transpila
       onwarn
     })
   );
-  expect(caughtError.message).toBe('@rollup/plugin-typescript TS1110: Type expected.');
+  expect(caughtError.message).toBe(
+    `${
+      hasAugmentedPluginLogs
+        ? '[plugin typescript] fixtures/syntax-error/missing-type.ts (1:8): '
+        : ''
+    }@rollup/plugin-typescript TS1110: Type expected.`
+  );
   expect(caughtError.pluginCode).toBe('TS1110');
 });
 test.sequential('ignore type errors if noEmitOnError is false', async () => {
@@ -494,7 +524,13 @@ test.sequential('ignore type errors if noEmitOnError is false', async () => {
   expect(warnings[0].code).toBe('PLUGIN_WARNING');
   expect(warnings[0].plugin).toBe('typescript');
   expect(warnings[0].pluginCode).toBe('TS1110');
-  expect(warnings[0].message).toBe('@rollup/plugin-typescript TS1110: Type expected.');
+  expect(warnings[0].message).toBe(
+    `${
+      hasAugmentedPluginLogs
+        ? '[plugin typescript] fixtures/syntax-error/missing-type.ts (1:8): '
+        : ''
+    }@rollup/plugin-typescript TS1110: Type expected.`
+  );
   expect(warnings[0].loc.line).toBe(1);
   expect(warnings[0].loc.column).toBe(8);
   expect(warnings[0].loc.file.includes('missing-type.ts')).toBe(true);
@@ -559,6 +595,75 @@ test.sequential('supports overriding the TypeScript version', async () => {
   });
   const result = await evaluateBundle(bundle);
   expect(result).toBe(1337);
+});
+test.sequential('clears a pending program update when the watch program is closed', async () => {
+  const scheduled = [];
+  const cancelled = [];
+  let updateTimer = null;
+  let updateFired = false;
+  let closed = false;
+  const bundle = await rollup({
+    input: 'fixtures/overriding-typescript/main.ts',
+    onwarn,
+    plugins: [
+      typescript({
+        tsconfig: false,
+        typescript: fakeTypescript({
+          createWatchCompilerHost() {
+            return {
+              afterProgramCreate() {},
+              // Record the timers instead of arming them so the outcome does not depend on
+              // how quickly the build reaches `buildEnd`.
+              setTimeout(callback, ms) {
+                const timer = { callback, ms };
+                scheduled.push(timer);
+                return timer;
+              },
+              clearTimeout(timer) {
+                cancelled.push(timer);
+              }
+            };
+          },
+          createWatchProgram(host) {
+            const program = {
+              emit(_, writeFile) {
+                writeFile(
+                  path.join(__dirname, 'fixtures/overriding-typescript/main.js'),
+                  'export default 1337;'
+                );
+              }
+            };
+            host.afterProgramCreate(program);
+            program.emit();
+
+            // A file change in the last 250ms of the build arms TypeScript's update timer
+            // and `close()` leaves it running.
+            updateTimer = host.setTimeout(
+              () => {
+                updateFired = true;
+              },
+              250,
+              'timerToUpdateProgram'
+            );
+            return {
+              close() {
+                closed = true;
+              }
+            };
+          }
+        })
+      })
+    ]
+  });
+  await getCode(bundle, outputOptions);
+
+  expect(closed).toBe(true);
+  expect(scheduled).toHaveLength(1);
+  expect(scheduled[0].ms).toBe(250);
+  expect(updateTimer).toBe(scheduled[0]);
+  expect(cancelled).toHaveLength(1);
+  expect(cancelled[0]).toBe(updateTimer);
+  expect(updateFired).toBe(false);
 });
 test.sequential('should not resolve .d.ts files', async () => {
   const bundle = await rollup({
@@ -703,14 +808,29 @@ test.sequential('should throw on bad options', async () => {
       message: "@rollup/plugin-typescript: Couldn't process compiler options"
     }
   );
-  expect(warnings).toEqual([
+  const expectedWarnings = [
     {
       code: 'PLUGIN_WARNING',
       plugin: 'typescript',
       pluginCode: 'TS5023',
-      message: `@rollup/plugin-typescript TS5023: Unknown compiler option 'foo'.`
+      message: `${
+        hasAugmentedPluginLogs ? '[plugin typescript] ' : ''
+      }@rollup/plugin-typescript TS5023: Unknown compiler option 'foo'.`
     }
-  ]);
+  ];
+  if (hasAugmentedPluginLogs) {
+    // rollup marks augmented warnings with an internal symbol; include it in the expectation
+    for (const [index, warning] of warnings.entries()) {
+      expectedWarnings[index][Object.getOwnPropertySymbols(warning)[0]] = true;
+    }
+  }
+  if (hasOriginalMessage) {
+    // rollup stores the message without the "[plugin <name>]" prefix as originalMessage
+    for (const warning of expectedWarnings) {
+      warning.originalMessage = warning.message.replace('[plugin typescript] ', '');
+    }
+  }
+  expect(warnings).toEqual(expectedWarnings);
 });
 test.sequential('should handle re-exporting types', async () => {
   const bundle = await rollup({
@@ -831,20 +951,21 @@ test.sequential('should allow merging an exported function and namespace', async
   expect(f.foo).toBe('2');
 });
 test.sequential('supports dynamic imports', async () => {
+  // inlineDynamicImports became an output option in rollup 2.18.0; before that, it was an input option
+  const inlineDynamicImportsOnOutput = rollupMajor > 2 || (rollupMajor === 2 && rollupMinor >= 18);
+  const bundle = await rollup({
+    input: 'fixtures/dynamic-imports/main.ts',
+    plugins: [
+      typescript({
+        tsconfig: 'fixtures/dynamic-imports/tsconfig.json'
+      })
+    ],
+    onwarn,
+    ...(inlineDynamicImportsOnOutput ? {} : { inlineDynamicImports: true })
+  });
   const code = await getCode(
-    await rollup({
-      input: 'fixtures/dynamic-imports/main.ts',
-      plugins: [
-        typescript({
-          tsconfig: 'fixtures/dynamic-imports/tsconfig.json'
-        })
-      ],
-      onwarn
-    }),
-    {
-      ...outputOptions,
-      inlineDynamicImports: true
-    }
+    bundle,
+    inlineDynamicImportsOnOutput ? { ...outputOptions, inlineDynamicImports: true } : outputOptions
   );
   expect(code.includes("console.log('dynamic')")).toBe(true);
 });
@@ -863,7 +984,13 @@ test.sequential('supports CommonJS imports when the output format is CommonJS', 
     onwarn
   });
   const output = await evaluateBundle(bundle);
-  expect(output).toBe('exported from commonjs');
+  // @rollup/plugin-commonjs 14, pinned for the earliest rollup, does not unwrap
+  // the default export of modules marked with __esModule
+  if (rollupMajor >= 3) {
+    expect(output).toBe('exported from commonjs');
+  } else {
+    expect(output).toEqual({ __esModule: true, default: 'exported from commonjs' });
+  }
 });
 test.sequential('supports optional chaining', async () => {
   const bundle = await rollup({
@@ -990,11 +1117,9 @@ test.sequential('supports consecutive rebuilds when watchMode is false', async (
     const secondRunCode = secondRun[0].code;
     expect(firstRunCode).not.toEqual(secondRunCode);
   } finally {
-    fs.copyFile('original.txt', 'main.ts', (err) => {
-      if (err) {
-        expect.unreachable(err);
-      }
-    });
+    // This must be awaited: the next test changes the working directory, which would
+    // otherwise make this relative copy fail with an unhandled error.
+    await fs.promises.copyFile('original.txt', 'main.ts');
   }
 });
 test.sequential('does not output to filesystem when outputToFilesystem is false', async () => {
@@ -1288,8 +1413,14 @@ test.sequential('normalizes resolved ids to avoid duplicate output on windows', 
     true
   );
   expect(files.length).toBe(2);
-  expect(files[0].fileName.includes('two.js'), files[1].fileName).toBe(true);
-  expect(files[0].code.includes("import { one } from './one.js';"), files[1].code).toBe(true);
+  // rollup 3.17.0 reversed the order in which entry chunks are emitted
+  if (rollupMajor >= 4 || (rollupMajor === 3 && rollupMinor >= 17)) {
+    expect(files[0].fileName.includes('two.js'), files[1].fileName).toBe(true);
+    expect(files[0].code.includes("import { one } from './one.js';"), files[1].code).toBe(true);
+  } else {
+    expect(files[1].fileName.includes('two.js'), files[0].fileName).toBe(true);
+    expect(files[1].code.includes("import { one } from './one.js';"), files[0].code).toBe(true);
+  }
 });
 test.sequential('does it support tsconfig.rootDir for filtering', async () => {
   process.chdir('fixtures/root-dir/packages/test-1');
@@ -1875,7 +2006,9 @@ test.sequential(
       };
       expect(bundle.watchFiles.every((f) => !isInside(outDirAbs, f))).toBe(true);
     } finally {
-      await bundle.close();
+      if (hasBundleClose) {
+        await bundle.close();
+      }
       fs.rmSync(outDir, {
         recursive: true,
         force: true
@@ -1973,7 +2106,9 @@ test.sequential(
         }
       ]);
     } finally {
-      await bundle.close();
+      if (hasBundleClose) {
+        await bundle.close();
+      }
       // tidy emitted file to avoid cross-test interference if ordering changes
       if (fs.existsSync(outputJs)) fs.unlinkSync(outputJs);
     }
@@ -2060,7 +2195,9 @@ test.sequential('recreates typeChecker-based transformers per rebuild in watch m
     );
     expect(observations).toEqual(['tc-one', 'tc-two']);
   } finally {
-    await bundle.close();
+    if (hasBundleClose) {
+      await bundle.close();
+    }
     // tidy emitted file to avoid cross-test interference if ordering changes
     if (fs.existsSync(outputJs)) fs.unlinkSync(outputJs);
   }
@@ -2140,7 +2277,83 @@ test.sequential('defaults to legacy behavior: reuses factories across watch rebu
       }
     ]);
   } finally {
-    await bundle.close();
+    if (hasBundleClose) {
+      await bundle.close();
+    }
     if (fs.existsSync(outputJs)) fs.unlinkSync(outputJs);
   }
+});
+
+const importAttributesPlugin = (pluginOptions = {}) =>
+  typescript({
+    include: '**/import-attributes/*.ts',
+    tsconfig: 'fixtures/import-attributes/tsconfig.json',
+    ...pluginOptions
+  });
+
+test
+  .skipIf(rollupMajor < 5)
+  .sequential('transforms files that are imported with import attributes', async () => {
+    const bundle = await rollup({
+      input: 'fixtures/import-attributes/entry.js',
+      plugins: [importAttributesPlugin()],
+      onwarn
+    });
+    const code = await getCode(bundle, outputOptions);
+    expect(code.includes('number'), code).toBe(false);
+    expect(code.includes('const'), code).toBe(false);
+  });
+
+test
+  .skipIf(rollupMajor < 5)
+  .sequential('watches the file that is imported with import attributes', async () => {
+    const bundle = await rollup({
+      input: 'fixtures/import-attributes/entry.js',
+      plugins: [importAttributesPlugin()],
+      onwarn
+    });
+    await getCode(bundle, outputOptions);
+    const watchedFiles = bundle.watchFiles.map((id) => id.split(path.sep).join('/'));
+    expect(
+      watchedFiles.filter((id) => id.includes('?attributes=')),
+      watchedFiles
+    ).toEqual([]);
+    expect(
+      watchedFiles.some((id) => id.endsWith('fixtures/import-attributes/target.ts')),
+      watchedFiles
+    ).toBe(true);
+  });
+
+test.sequential(
+  'resolves the import condition for modules imported with import attributes',
+  async () => {
+    const plugin = typescript({ tsconfig: 'fixtures/resolve-importer-raw-id/tsconfig.json' });
+    const importer = path.resolve('fixtures/resolve-importer-raw-id/entry.mts');
+    const compositeImporter = `${importer}?attributes=%7B%22type%22%3A%22json%22%7D`;
+    const resolve = (resolveOptions) =>
+      plugin.resolveId.call({ addWatchFile() {} }, '#dep', compositeImporter, resolveOptions);
+
+    expect(resolve({ importerRawId: importer })).toBe(
+      path.resolve('fixtures/resolve-importer-raw-id/imported-import.ts')
+    );
+    expect(resolve({})).toBe(path.resolve('fixtures/resolve-importer-raw-id/imported-require.ts'));
+  }
+);
+
+test.sequential('load hook works without hook options', async () => {
+  const plugin = typescript({
+    tsconfig: 'fixtures/basic/tsconfig.json'
+  });
+  await rollup({
+    input: 'fixtures/basic/main.ts',
+    plugins: [plugin],
+    onwarn
+  });
+  const output = await plugin.load.call(
+    {
+      addWatchFile() {}
+    },
+    path.resolve('fixtures/basic/main.ts')
+  );
+  expect(output.code.includes('var answer = 42'), output.code).toBe(true);
 });

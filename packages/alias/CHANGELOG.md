@@ -1,5 +1,21 @@
 # @rollup/plugin-alias ChangeLog
 
+## v6.1.0
+
+_2026-12-04_
+
+### Features
+
+- alias,auto-install,beep,esm-shim,multi-entry,run,terser: support rollup 5 ([#2037](https://github.com/rollup/plugins/issues/2037))
+
+## v6.0.1
+
+_2026-10-21_
+
+### Updates
+
+- alias: bump release ([3417670](https://github.com/rollup/plugins/commit/3417670))
+
 ## v6.0.0
 
 _2025-10-28_

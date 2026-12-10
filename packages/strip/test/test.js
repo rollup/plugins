@@ -5,22 +5,24 @@ const acorn = require('acorn');
 
 const strip = require('..');
 
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const parse = (code) =>
+  acorn.parse(code, {
+    sourceType: 'module',
+    ecmaVersion: 9
+  });
+
+const transform = (input, id, options, transformOptions) => {
+  const output = strip(options).transform.call({ parse }, input, id, transformOptions);
+
+  return output ? output.code : input;
+};
+
 const compare = (fixture, options) => {
   const filename = path.resolve(`test/fixtures/${fixture}/input.js`);
-  const input = fs.readFileSync(filename, 'utf-8');
-  const output = strip(options).transform.call(
-    {
-      parse: (code) =>
-        acorn.parse(code, {
-          sourceType: 'module',
-          ecmaVersion: 9
-        })
-    },
-    input,
-    filename
-  );
 
-  expect(output ? output.code : input).toMatchSnapshot();
+  expect(transform(fs.readFileSync(filename, 'utf-8'), filename, options)).toMatchSnapshot();
 };
 
 test('can be configured to make no changes', () => {
@@ -145,4 +147,19 @@ test('spaces around . in function calls are accepted', () => {
 
 test('function calls without object are replaced with (void 0)', () => {
   compare('functions-direct', { labels: ['unittest'], functions: ['f'] });
+});
+
+test('reports parse errors with the plain path instead of the attribute-encoded id', () => {
+  const filename = path.resolve('test/fixtures/console/input.js');
+  const id = `${filename}?attributes=%7B%22type%22%3A%22json%22%7D`;
+  let error;
+
+  try {
+    transform('console.log(', id, {}, { rawId: filename });
+  } catch (thrown) {
+    error = thrown;
+  }
+
+  expect(error).toBeDefined();
+  expect(error.message).toMatch(new RegExp(` in ${escapeRegExp(filename)}$`));
 });

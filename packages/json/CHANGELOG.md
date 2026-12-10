@@ -1,5 +1,13 @@
 # @rollup/plugin-json ChangeLog
 
+## v6.2.0
+
+_2026-12-04_
+
+### Features
+
+- json: add Rollup 5 compatibility ([#2017](https://github.com/rollup/plugins/issues/2017))
+
 ## v6.1.0
 
 _2023-12-12_

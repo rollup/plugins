@@ -14,7 +14,7 @@ jobs:
 
     strategy:
       matrix:
-        node: ['24', '20']
+        node: ['26', '22']
 
     name: Node v${{ matrix.node }}
     steps:
@@ -50,3 +50,6 @@ jobs:
 
       - name: run tests
         run: pnpm --workspace-concurrency 1 --filter "...[origin/master]" ci:test
+
+      - name: run tests against earliest supported rollup
+        run: pnpm --workspace-concurrency 1 --filter "...[origin/master]" test:earliest

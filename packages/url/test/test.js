@@ -3,7 +3,7 @@ const { join, posix, sep, resolve } = require('path');
 
 const del = require('del');
 const globby = require('globby');
-const { rollup } = require('rollup');
+const { rollup, VERSION } = require('rollup');
 
 const url = require('..');
 require('source-map-support').install();
@@ -11,6 +11,7 @@ require('source-map-support').install();
 process.chdir(__dirname);
 const outputFile = 'output/bundle.js';
 const outputDir = 'output/';
+const [rollupMajor] = VERSION.split('.').map(Number);
 const run = async (type, opts) => {
   const defaults = {
     emitFiles: false,
@@ -157,4 +158,37 @@ test.sequential('copy the file according to destDir option', async () => {
     fileName: '[dirname][hash][extname]',
     destDir: join(__dirname, 'output/dest')
   });
+});
+test.skipIf(rollupMajor < 5)('inline files imported with import attributes', async () => {
+  const bundle = await rollup({
+    input: 'fixtures/png-with-type.js',
+    plugins: [url({ emitFiles: false })]
+  });
+  const { output } = await bundle.generate({ format: 'es' });
+  expect(output[0].code).toContain('data:image/png;base64,');
+  expect(bundle.watchFiles).toEqual([
+    resolve('fixtures/png-with-type.js'),
+    resolve('fixtures/png.png')
+  ]);
+});
+test.skipIf(rollupMajor < 5)('copy files imported with import attributes', async () => {
+  const bundle = await rollup({
+    input: 'fixtures/png-with-type.js',
+    plugins: [
+      url({
+        limit: 0,
+        emitFiles: true,
+        fileName: '[dirname][name][extname]'
+      })
+    ]
+  });
+  await bundle.write({
+    format: 'es',
+    file: outputFile
+  });
+  const code = readFileSync(outputFile, 'utf-8');
+  expect(code).toContain('fixtures/png.png');
+  expect(await globby(join(outputDir, '**/*.png').split(sep).join(posix.sep))).toEqual([
+    'output/fixtures/png.png'
+  ]);
 });

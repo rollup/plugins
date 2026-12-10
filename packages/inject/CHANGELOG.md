@@ -1,5 +1,13 @@
 # @rollup/plugin-inject ChangeLog
 
+## v5.1.0
+
+_2026-12-10_
+
+### Features
+
+- inject: support modules imported with import attributes in Rollup 5 ([#2067](https://github.com/rollup/plugins/issues/2067))
+
 ## v5.0.5
 
 _2023-10-15_
