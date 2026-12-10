@@ -1,6 +1,10 @@
-const { rollup } = require('rollup');
+const path = require('path');
+
+const { rollup, VERSION } = require('rollup');
 
 const strip = require('..');
+
+const [rollupMajor] = VERSION.split('.').map(Number);
 
 const ENTRY_ID = 'entry.js';
 const ENTRY_CODE = [
@@ -32,4 +36,15 @@ test('strips debugger and console calls in a real build', async () => {
   expect(code).toContain('kept-sentinel');
   expect(code).not.toContain('stripped-sentinel');
   expect(code).not.toContain('debugger');
+});
+
+test.skipIf(rollupMajor < 5)('strips modules that are imported with attributes', async () => {
+  const bundle = await rollup({
+    input: path.resolve('test/fixtures/import-attributes/main.js'),
+    plugins: [strip({ include: '**/target.js' })]
+  });
+  const { output } = await bundle.generate({ format: 'es' });
+
+  expect(output[0].code).not.toContain('console.log');
+  expect(output[0].code).toContain("return 'target'");
 });
