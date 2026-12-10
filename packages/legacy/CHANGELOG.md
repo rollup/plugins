@@ -1,5 +1,13 @@
 # @rollup/plugin-legacy ChangeLog
 
+## v3.1.0
+
+_2026-12-10_
+
+### Features
+
+- legacy: support modules imported with import attributes in Rollup 5 ([#2068](https://github.com/rollup/plugins/issues/2068))
+
 ## v3.0.2
 
 _2023-10-05_
