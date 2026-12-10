@@ -1,5 +1,13 @@
 # @rollup/plugin-swc ChangeLog
 
+## v0.5.0
+
+_2026-12-10_
+
+### Features
+
+- swc: support modules imported with import attributes in Rollup 5 ([#2073](https://github.com/rollup/plugins/issues/2073))
+
 ## v0.4.1
 
 _2026-05-29_
