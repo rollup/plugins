@@ -39,13 +39,15 @@ export default function eslint(options = {} as RollupEslintOptions): Plugin {
 
   return {
     name: 'eslint',
-    async transform(_, id: string) {
+    async transform(_, id: string, transformOptions?: { rawId?: string }) {
+      const rawId = (transformOptions && transformOptions.rawId) || id;
+
       if (!eslintInstance) {
         const DefaultESLint = await loadESLint();
         eslintInstance = new DefaultESLint(eslintOptions);
       }
 
-      const file = normalizePath(id);
+      const file = normalizePath(rawId);
       if (!filter(id) || (await eslintInstance.isPathIgnored(file))) {
         return null;
       }
