@@ -1,5 +1,13 @@
 # @rollup/pluginutils ChangeLog
 
+## v5.6.1
+
+_2026-12-10_
+
+### Updates
+
+- commonjs,pluginutils: upgrade `picomatch` to v4.0.4 ([#1989](https://github.com/rollup/plugins/issues/1989))
+
 ## v5.6.0
 
 _2026-12-03_
