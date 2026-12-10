@@ -1,5 +1,13 @@
 # @rollup/plugin-replace ChangeLog
 
+## v6.1.0
+
+_2026-12-10_
+
+### Features
+
+- replace: support modules imported with import attributes in Rollup 5 ([#2070](https://github.com/rollup/plugins/issues/2070))
+
 ## v6.0.3
 
 _2025-10-29_
