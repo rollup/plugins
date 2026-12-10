@@ -575,6 +575,49 @@ test.sequential(
     expect(fs.readFileSync(file, 'utf8')).toContain("'fixed'");
   }
 );
+test.sequential(
+  'watches a dependency without diagnostics after a failed build',
+  async ({ onTestFinished }) => {
+    const dir = fs.mkdtempSync(path.join(__dirname, 'fixtures', '.watch-dependency-'));
+    const input = path.join(dir, 'main.ts');
+    const dependency = path.join(dir, 'dependency.ts');
+    const file = path.join(dir, 'out.js');
+    const tsconfig = path.join(dir, 'tsconfig.json');
+    fs.writeFileSync(
+      input,
+      "import { value } from './dependency';\nexport const result: string = value;\n"
+    );
+    fs.writeFileSync(dependency, 'export const value = 42;\n');
+    fs.writeFileSync(tsconfig, JSON.stringify({ files: ['main.ts'] }));
+    const watcher = watch({
+      input,
+      output: { ...outputOptions, file },
+      plugins: [typescript({ tsconfig, filterRoot: dir, noEmitOnError: true })],
+      onwarn
+    });
+    onTestFinished(async () => {
+      await watcher.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    });
+    const { error } = await waitForWatcherEvent(watcher, 'ERROR');
+    expect(error.pluginCode, error.message).toBe('TS2322');
+    expect(error.loc.file).toBe(input.replace(/\\/g, '/'));
+    expect(error.watchFiles.map((id) => path.normalize(id))).toContain(dependency);
+    expect(fs.existsSync(file)).toBe(false);
+
+    const rebuild = waitForWatcherEvent(watcher, 'BUNDLE_END');
+    fs.writeFileSync(dependency, "export const value = 'fixed through dependency';\n");
+    const notify = setInterval(() => {
+      const now = new Date();
+      fs.utimesSync(dependency, now, now);
+    }, 100);
+    watcher.once('change', () => clearInterval(notify));
+    onTestFinished(() => clearInterval(notify));
+    const { result } = await rebuild;
+    if (hasBundleClose) await result.close();
+    expect(fs.readFileSync(file, 'utf8')).toContain("'fixed through dependency'");
+  }
+);
 test.sequential('ignore type errors if noEmitOnError is false', async () => {
   const warnings = [];
   const bundle = await rollup({

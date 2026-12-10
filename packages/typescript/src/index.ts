@@ -5,7 +5,7 @@ import * as os from 'os';
 import { createFilter } from '@rollup/pluginutils';
 
 import type { Plugin, SourceDescription } from 'rollup';
-import type { Diagnostic, Watch } from 'typescript';
+import type { Diagnostic } from 'typescript';
 
 import type { RollupTypescriptOptions } from '../types';
 
@@ -146,7 +146,7 @@ export default function typescript(options: RollupTypescriptOptions = {}): Plugi
   const formatHost = createFormattingHost(ts, parsedOptions.options);
   const resolveModule = createModuleResolver(ts, formatHost, filter);
 
-  let program: Watch<unknown> | null = null;
+  let program: ReturnType<typeof createWatchProgram> | null = null;
 
   return {
     name: 'typescript',
@@ -195,9 +195,18 @@ export default function typescript(options: RollupTypescriptOptions = {}): Plugi
       await watchProgramHelper.wait();
       if (deferredErrors.length > 0) {
         if (this.meta.watchMode) {
-          for (const diagnostic of deferredErrors) {
-            if (diagnostic.file) this.addWatchFile(path.normalize(diagnostic.file.fileName));
+          // buildStart fails before load can register dependencies with Rollup.
+          const compilerProgram = program.getProgram().getProgram();
+          const watchedFiles = new Set<string>();
+          for (const source of compilerProgram.getSourceFiles()) {
+            if (!compilerProgram.isSourceFileDefaultLibrary(source)) {
+              watchedFiles.add(path.normalize(source.fileName));
+            }
           }
+          for (const diagnostic of deferredErrors) {
+            if (diagnostic.file) watchedFiles.add(path.normalize(diagnostic.file.fileName));
+          }
+          for (const file of watchedFiles) this.addWatchFile(file);
         }
         const [first, ...remaining] = deferredErrors;
         const error = diagnosticToWarning(ts, formatHost, first);
