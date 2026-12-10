@@ -46,12 +46,14 @@ export default function dataUri(): Plugin {
       return null;
     },
 
-    load(id) {
-      if (!resolved[id]) {
+    load(id, options?: { rawId?: string }) {
+      const rawId = (options && options.rawId) || id;
+
+      if (!resolved[rawId]) {
         return null;
       }
 
-      const { mime, content } = resolved[id];
+      const { mime, content } = resolved[rawId];
 
       if (!content) {
         return null;

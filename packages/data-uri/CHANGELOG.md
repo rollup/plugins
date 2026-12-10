@@ -1,5 +1,13 @@
 # @rollup/plugin-data-uri ChangeLog
 
+## v1.1.0
+
+_2026-12-10_
+
+### Features
+
+- data-uri: support modules imported with import attributes in Rollup 5 ([#2064](https://github.com/rollup/plugins/issues/2064))
+
 ## v1.0.3
 
 _2023-10-05_

@@ -13,8 +13,9 @@ export default function legacy(options) {
   return {
     name: 'legacy',
 
-    transform(content, id) {
-      const normalizedId = normalizePath(id);
+    transform(content, id, transformOptions) {
+      const rawId = (transformOptions && transformOptions.rawId) || id;
+      const normalizedId = normalizePath(rawId);
       if (normalizedId in exports) {
         let code = content;
         const value = exports[normalizedId];
