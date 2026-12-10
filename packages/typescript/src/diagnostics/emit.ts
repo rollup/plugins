@@ -15,17 +15,23 @@ export function emitDiagnostic(
   ts: typeof typescript,
   context: PluginContext,
   host: DiagnosticsHost,
-  diagnostic: Diagnostic
+  diagnostic: Diagnostic,
+  onFatalError?: DiagnosticReporter
 ) {
   if (diagnostic.code === CANNOT_COMPILE_ESM) return;
 
   const { noEmitOnError } = host.getCompilationSettings();
+  const isFatal = noEmitOnError && diagnostic.category === ts.DiagnosticCategory.Error;
+  if (isFatal && onFatalError) {
+    onFatalError(diagnostic);
+    return;
+  }
 
   // Build a Rollup warning object from the diagnostics object.
   const warning = diagnosticToWarning(ts, host, diagnostic);
 
   // Errors are fatal. Otherwise emit warnings.
-  if (noEmitOnError && diagnostic.category === ts.DiagnosticCategory.Error) {
+  if (isFatal) {
     context.error(warning);
   } else {
     context.warn(warning);
@@ -35,10 +41,11 @@ export function emitDiagnostic(
 export function buildDiagnosticReporter(
   ts: typeof typescript,
   context: PluginContext,
-  host: DiagnosticsHost
+  host: DiagnosticsHost,
+  onFatalError?: DiagnosticReporter
 ): DiagnosticReporter {
   return function reportDiagnostics(diagnostic) {
-    emitDiagnostic(ts, context, host, diagnostic);
+    emitDiagnostic(ts, context, host, diagnostic, onFatalError);
   };
 }
 
