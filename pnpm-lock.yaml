@@ -336,8 +336,8 @@ importers:
   packages/dynamic-import-vars:
     dependencies:
       '@rollup/pluginutils':
-        specifier: ^5.0.1
-        version: 5.0.1(rollup@4.68.9)
+        specifier: ^5.6.0
+        version: 5.6.0(rollup@5.0.0-6)
       astring:
         specifier: ^1.8.5
         version: 1.8.5
@@ -358,8 +358,8 @@ importers:
         specifier: ^2.7.1
         version: 2.7.1
       rollup:
-        specifier: 'catalog:'
-        version: 4.68.9
+        specifier: catalog:rollup-next
+        version: 5.0.0-6
       rollup-earliest:
         specifier: npm:rollup@1.20.0
         version: rollup@1.20.0
