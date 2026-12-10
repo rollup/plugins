@@ -2,13 +2,14 @@ import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 
 import { test, expect } from 'vitest';
-import { rollup } from 'rollup';
+import { rollup, VERSION } from 'rollup';
 
 import dataUri from 'current-package';
 
 import { testBundle } from '../../../util/test.js';
 
 const DIRNAME = fileURLToPath(new URL('./fixtures', import.meta.url));
+const [rollupMajor] = VERSION.split('.').map(Number);
 process.chdir(DIRNAME);
 
 test('json', async () => {
@@ -51,6 +52,31 @@ test('base64', async () => {
   });
   const { code } = await testBundle(undefined, bundle);
   expect(code).toMatchSnapshot();
+});
+
+test.skipIf(rollupMajor < 5)('attributes', async () => {
+  const bundle = await rollup({
+    input: 'attributes.js',
+    plugins: [dataUri()]
+  });
+  const { code } = await testBundle(undefined, bundle);
+  expect(code).toMatchSnapshot();
+});
+
+test('load without hook options', () => {
+  const plugin = dataUri();
+  const id = 'data:text/javascript, export default 42;';
+  plugin.resolveId(id);
+  expect(plugin.load(id)).toBe(' export default 42;');
+});
+
+test('load with attributed id', () => {
+  const plugin = dataUri();
+  const id = 'data:text/javascript, export default 42;';
+  plugin.resolveId(id);
+  expect(plugin.load(`${id}?attributes=%7B%22type%22%3A%22json%22%7D`, { rawId: id })).toBe(
+    ' export default 42;'
+  );
 });
 
 test('works as CJS plugin', async () => {
