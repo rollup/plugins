@@ -1,5 +1,6 @@
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 
 const commonjs = require('@rollup/plugin-commonjs');
 const { rollup, VERSION, watch } = require('rollup');
@@ -505,6 +506,75 @@ test.sequential('reports diagnostics and throws if errors occur during transpila
   );
   expect(caughtError.pluginCode).toBe('TS1110');
 });
+test.sequential('reports all type errors with noEmitOnError', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rollup-typescript-errors-'));
+  const input = path.join(dir, 'main.ts');
+  const tsconfig = path.join(dir, 'tsconfig.json');
+  try {
+    fs.writeFileSync(input, "export const a: string = 1;\nexport const b: number = 'two';\n");
+    fs.writeFileSync(tsconfig, JSON.stringify({ files: ['main.ts'] }));
+    const error = await captureThrownError(
+      rollup({
+        input,
+        plugins: [typescript({ tsconfig, filterRoot: dir, noEmitOnError: true })],
+        onwarn
+      })
+    );
+    expect(error.pluginCode, error.message).toBe('TS2322');
+    expect(error.message).toContain("Type 'number' is not assignable to type 'string'");
+    expect(error.message).toContain("Type 'string' is not assignable to type 'number'");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+test.sequential(
+  'recovers in watch mode after fixing a dependency type error',
+  async ({ onTestFinished }) => {
+    const dir = fs.mkdtempSync(path.join(__dirname, 'fixtures', '.watch-errors-'));
+    const input = path.join(dir, 'main.ts');
+    const dependency = path.join(dir, 'dependency.ts');
+    const file = path.join(dir, 'out.js');
+    const tsconfig = path.join(dir, 'tsconfig.json');
+    fs.writeFileSync(input, "export { value } from './dependency';\n");
+    fs.writeFileSync(dependency, 'export const value: string = 1;\n');
+    fs.writeFileSync(
+      tsconfig,
+      JSON.stringify({ compilerOptions: { target: 'es2019' }, files: ['main.ts', 'dependency.ts'] })
+    );
+    const watcher = watch({
+      input,
+      output: { ...outputOptions, file },
+      plugins: [typescript({ tsconfig, filterRoot: dir, noEmitOnError: true })],
+      onwarn
+    });
+    onTestFinished(async () => {
+      await watcher.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    });
+    const { error } = await waitForWatcherEvent(watcher, 'ERROR');
+    expect(error.pluginCode, error.message).toBe('TS2322');
+    expect(fs.existsSync(file)).toBe(false);
+
+    const rebuild = waitForWatcherEvent(watcher, 'BUNDLE_END');
+    fs.writeFileSync(dependency, "export const value: string = 'fixed';\n");
+    // The first edit can land before Rollup's filesystem watcher is ready.
+    const notify = setInterval(() => {
+      const now = new Date();
+      fs.utimesSync(dependency, now, now);
+    }, 100);
+    watcher.once('change', () => clearInterval(notify));
+    onTestFinished(() => clearInterval(notify));
+    const { result } = await rebuild;
+    if (hasBundleClose) await result.close();
+    expect(fs.readFileSync(file, 'utf8')).toContain("'fixed'");
+
+    const invalidRebuild = waitForWatcherEvent(watcher, 'ERROR');
+    fs.writeFileSync(dependency, 'export const value: string = false;\n');
+    const { error: rebuildError } = await invalidRebuild;
+    expect(rebuildError.message).toContain("Type 'boolean' is not assignable to type 'string'");
+    expect(fs.readFileSync(file, 'utf8')).toContain("'fixed'");
+  }
+);
 test.sequential('ignore type errors if noEmitOnError is false', async () => {
   const warnings = [];
   const bundle = await rollup({
