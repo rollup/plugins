@@ -1,6 +1,6 @@
-import type { FilterPattern } from '@rollup/pluginutils';
-import type { Plugin } from 'rollup';
-import type { BaseNode } from 'estree';
+import type { ast, Plugin } from 'rollup';
+
+type FilterPattern = string | RegExp | readonly (string | RegExp)[] | null;
 
 interface RollupDynamicImportVariablesOptions {
   /**
@@ -31,7 +31,7 @@ interface RollupDynamicImportVariablesOptions {
 
 export class VariableDynamicImportError extends Error {}
 
-export function dynamicImportToGlob(node: BaseNode, sourceString: string): null | string;
+export function dynamicImportToGlob(node: ast.AstNode, sourceString: string): null | string;
 
 /**
  * Support variables in dynamic imports in Rollup.

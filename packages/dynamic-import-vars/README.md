@@ -19,7 +19,7 @@ function importLocale(locale) {
 
 ## Requirements
 
-This plugin requires an [LTS](https://github.com/nodejs/Release) Node version (v14.0.0+) and Rollup v1.20.0+.
+This plugin requires an [LTS](https://github.com/nodejs/Release) Node version (v22.22.0+) and Rollup v5.0.0-9+.
 
 ## Install
 
@@ -154,19 +154,19 @@ function importLocale(locale) {
 }
 ```
 
-## Import Assertions
+## Import Attributes
 
-This plugin will keep your import assertions inside dynamic import statements intact.
+This plugin will keep your import attributes inside dynamic import statements intact.
 
 ```js
 // Refer to rollup-plugin-import-css https://github.com/jleeson/rollup-plugin-import-css
 function importLocale(sheet) {
-  return import(`./styles/${sheet}.css`, { assert: { type: 'css' } });
+  return import(`./styles/${sheet}.css`, { with: { type: 'css' } });
 }
 ```
 
 This is important e.g. in the context of [rollup-plugin-import-css](https://github.com/jleeson/rollup-plugin-import-css) dealing with CSS imports,
-due to there still being an assertion, it will resolve the CSS import to a CSSStyleSheet, similar to native browser behavior.
+due to there still being an attribute, it will resolve the CSS import to a CSSStyleSheet, similar to native browser behavior.
 
 ## Limitations
 
