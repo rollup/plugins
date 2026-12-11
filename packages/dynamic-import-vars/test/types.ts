@@ -1,6 +1,6 @@
 import type { RollupOptions } from 'rollup';
 
-import dynamicImportVars, { dynamicImportToGlob } from '../src';
+import dynamicImportVars, { dynamicImportToGlob } from '../types/index';
 
 const config: RollupOptions = {
   input: 'main.js',
@@ -16,10 +16,10 @@ const config: RollupOptions = {
     }),
     {
       name: 'test:dynamicImportToGlob',
-      buildStart() {
+      async buildStart() {
         const code = `import("./foo.js")`;
-        const node = this.parse(code);
-        dynamicImportToGlob(node, code);
+        const program = await this.parse(code, { async: true });
+        dynamicImportToGlob(program, code);
       }
     }
   ]
