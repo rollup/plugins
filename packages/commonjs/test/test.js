@@ -1563,3 +1563,208 @@ test.skipIf(rollupMajor < 5)(
     await bundle.close();
   }
 );
+
+test.skipIf(rollupMajor < 5).each([false, true])(
+  'preserves resolved import attributes for static requires (strictRequires: %s)',
+  async (strictRequires) => {
+    const loadedAttributes = [];
+    const bundle = await rollup({
+      input: '/main.js',
+      plugins: [
+        commonjs({ strictRequires, requireReturnsDefault: 'auto' }),
+        {
+          name: 'test-require-attributes',
+          resolveId(id) {
+            if (id === './dep-custom') return { id: '/dep.js', attributes: fooAttributes };
+            if (id === './dep-plain') return '/dep.js';
+            if (id === './esm-custom') return { id: '/esm.js', attributes: fooAttributes };
+            if (id === './json-custom') return { id: '/data', attributes: { type: 'json' } };
+            return id;
+          },
+          load(id, { rawId = id, attributes }) {
+            if (rawId === '/main.js') {
+              return 'module.exports = [require("./dep-custom"), require("./dep-plain"), require("./esm-custom"), require("./json-custom")];';
+            }
+            if (rawId === '/dep.js') {
+              loadedAttributes.push({ rawId, attributes });
+              return `module.exports = ${JSON.stringify(attributes.foo || 'plain')};`;
+            }
+            if (rawId === '/esm.js') {
+              loadedAttributes.push({ rawId, attributes });
+              return `export default ${JSON.stringify(`${attributes.foo || 'plain'}-esm`)};`;
+            }
+            if (rawId === '/data') {
+              loadedAttributes.push({ rawId, attributes });
+              return 'export const a = 1; export default { a: 1 };';
+            }
+            return null;
+          }
+        }
+      ]
+    });
+    const code = await getCodeFromBundle(bundle);
+    if (strictRequires) {
+      expect(code).toContain('function requireDep');
+    }
+    const result = await executeBundle(bundle);
+    expect(result.error).toBe(undefined);
+    expect(result.exports).toEqual(['bar', 'plain', 'bar-esm', { a: 1 }]);
+    expect(loadedAttributes).toEqual([
+      { rawId: '/dep.js', attributes: fooAttributes },
+      { rawId: '/dep.js', attributes: {} },
+      { rawId: '/esm.js', attributes: fooAttributes },
+      { rawId: '/data', attributes: { type: 'json' } }
+    ]);
+    await bundle.close();
+  }
+);
+
+test.skipIf(rollupMajor < 5).each([false, true])(
+  'preserves resolved import attributes for static requires across cached builds (strictRequires: %s)',
+  async (strictRequires) => {
+    const loadedAttributes = [];
+    const transformedRawIds = [];
+    let isCjs = true;
+    const options = {
+      input: '/main.js',
+      plugins: [
+        commonjs({ strictRequires, requireReturnsDefault: 'auto' }),
+        {
+          name: 'test-require-attributes-cache',
+          resolveId(id) {
+            return id === './dep' ? { id: '/dep.js', attributes: fooAttributes } : id;
+          },
+          load(id, { rawId = id, attributes }) {
+            if (rawId === '/main.js') {
+              return 'module.exports = require("./dep");';
+            }
+            if (rawId === '/dep.js') {
+              loadedAttributes.push(attributes);
+              return isCjs
+                ? `module.exports = ${JSON.stringify(attributes.foo)};`
+                : `export default ${JSON.stringify(`${attributes.foo}-esm`)};`;
+            }
+            return null;
+          },
+          transform(code, id, { rawId = id }) {
+            transformedRawIds.push(rawId);
+            return null;
+          }
+        }
+      ]
+    };
+    const buildAndCheck = async (cache, expectedExports) => {
+      const bundle = await rollup({ ...options, cache });
+      const result = await executeBundle(bundle);
+      expect(result.error).toBe(undefined);
+      expect(result.exports).toBe(expectedExports);
+      await bundle.close();
+      return bundle.cache;
+    };
+
+    const firstCache = await buildAndCheck(undefined, 'bar');
+    if (strictRequires) {
+      expect(transformedRawIds.splice(0)).not.toContain('\0/dep.js?commonjs-proxy');
+    } else {
+      expect(transformedRawIds.splice(0)).toContain('\0/dep.js?commonjs-proxy');
+    }
+
+    const secondCache = await buildAndCheck(firstCache, 'bar');
+    expect(transformedRawIds.splice(0)).toEqual(strictRequires ? ['/main.js?commonjs-entry'] : []);
+
+    isCjs = false;
+    await buildAndCheck(secondCache, 'bar-esm');
+    expect(transformedRawIds.splice(0)).toEqual(
+      strictRequires
+        ? ['/dep.js', '/main.js', '/main.js?commonjs-entry', '\0/dep.js?commonjs-proxy']
+        : ['/dep.js', '/main.js', '\0/dep.js?commonjs-proxy']
+    );
+    expect(loadedAttributes).toEqual([fooAttributes, fooAttributes, fooAttributes]);
+  }
+);
+
+test.skipIf(rollupMajor < 5)(
+  'handles circular static requires with resolved import attributes',
+  async () => {
+    const loadedAttributes = [];
+    const warnings = [];
+    const bundle = await rollup({
+      input: '/a.js',
+      onwarn(warning) {
+        if (warning.code === 'CIRCULAR_DEPENDENCY') return;
+        warnings.push(warning);
+      },
+      plugins: [
+        commonjs({ strictRequires: 'debug' }),
+        {
+          name: 'test-circular-require-attributes',
+          resolveId(id) {
+            if (id === './b') return { id: '/b.js', attributes: fooAttributes };
+            if (id === './b-alt') return { id: '/b.js', attributes: { foo: 'baz' } };
+            if (id === './a') return { id: '/a.js', attributes: fooAttributes };
+            return { id, attributes: fooAttributes };
+          },
+          load(id, { rawId = id, attributes }) {
+            loadedAttributes.push({ rawId, attributes });
+            if (rawId === '/a.js') {
+              return `exports.a = ${JSON.stringify(
+                attributes.foo
+              )}; exports.b = require("./b"); exports.bAlt = require("./b-alt");`;
+            }
+            if (rawId === '/b.js') {
+              return `exports.b = ${JSON.stringify(attributes.foo)}; exports.a = require("./a").a;`;
+            }
+            return null;
+          }
+        }
+      ]
+    });
+    const result = await executeBundle(bundle, avaAssertions, { testEntry: 'a.js' });
+    expect(result.error).toBe(undefined);
+    expect(result.exports).toEqual({
+      a: 'bar',
+      b: { a: 'bar', b: 'bar' },
+      bAlt: { a: 'bar', b: 'baz' }
+    });
+    expect(loadedAttributes).toEqual([
+      { rawId: '/a.js', attributes: fooAttributes },
+      { rawId: '/b.js', attributes: fooAttributes },
+      { rawId: '/b.js', attributes: { foo: 'baz' } }
+    ]);
+    expect(warnings).toMatchObject([
+      {
+        pluginCode: 'WRAPPED_IDS',
+        ids: ['/a.js', '/b.js']
+      }
+    ]);
+    await bundle.close();
+  }
+);
+
+test.skipIf(rollupMajor < 5).each([false, true])(
+  'preserves resolved import attributes for external static requires (esmExternals: %s)',
+  async (esmExternals) => {
+    const bundle = await rollup({
+      input: '/main.js',
+      plugins: [
+        commonjs({ esmExternals }),
+        {
+          name: 'test-external-require-attributes',
+          resolveId(id) {
+            if (id === 'external-dep') {
+              return { id, external: true, attributes: { type: 'json' } };
+            }
+            return id;
+          },
+          load(id, { rawId = id }) {
+            return rawId === '/main.js' ? 'module.exports = require("external-dep");' : null;
+          }
+        }
+      ]
+    });
+    const code = await getCodeFromBundle(bundle, { format: 'es' });
+    expect(code).toContain('from \'external-dep\' with { type: "json" }');
+    expect(code).not.toContain('getAugmentedNamespace');
+    await bundle.close();
+  }
+);

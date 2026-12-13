@@ -218,7 +218,8 @@ export default function commonjs(options = {}) {
         extensions,
         detectCyclesAndConditional,
         currentlyResolving,
-        requireNodeBuiltins
+        requireNodeBuiltins,
+        Number(this.meta.rollupVersion.split('.')[0]) >= 5
       );
     },
 
@@ -275,6 +276,7 @@ export default function commonjs(options = {}) {
         }
         return getUnknownRequireProxy(
           actualId,
+          attributes,
           isEsmExternal(actualId) ? getRequireReturnsDefault(actualId) : true
         );
       }
@@ -312,7 +314,12 @@ export default function commonjs(options = {}) {
 
       if (isWrappedId(rawId, PROXY_SUFFIX)) {
         const actualId = unwrapId(rawId, PROXY_SUFFIX);
-        return getStaticRequireProxy(actualId, getRequireReturnsDefault(actualId), this.load);
+        return getStaticRequireProxy(
+          actualId,
+          attributes,
+          getRequireReturnsDefault(actualId),
+          this.load
+        );
       }
 
       return null;
