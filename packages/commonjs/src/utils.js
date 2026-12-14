@@ -41,6 +41,31 @@ export function capitalize(name) {
   return name[0].toUpperCase() + name.slice(1);
 }
 
+export function getNormalizedAttributes(attributes) {
+  return attributes && Object.keys(attributes).length > 0 ? attributes : null;
+}
+
+export function getImportSource(id, attributes) {
+  const normalizedAttributes = getNormalizedAttributes(attributes);
+  return normalizedAttributes
+    ? `${JSON.stringify(id)} with ${JSON.stringify(normalizedAttributes)}`
+    : JSON.stringify(id);
+}
+
+export function generateAttributedId(rawId, attributes) {
+  const normalizedAttributes = getNormalizedAttributes(attributes);
+  if (!normalizedAttributes) {
+    return rawId;
+  }
+  const sortedAttributes = Object.create(null);
+  for (const key of Object.keys(normalizedAttributes).sort()) {
+    sortedAttributes[key] = normalizedAttributes[key];
+  }
+  return `${rawId}${rawId.includes('?') ? '&' : '?'}attributes=${encodeURIComponent(
+    JSON.stringify(sortedAttributes)
+  )}`;
+}
+
 export function getStrictRequiresFilter({ strictRequires }) {
   switch (strictRequires) {
     // eslint-disable-next-line no-undefined

@@ -1,3 +1,5 @@
+import { stripAttributes } from '@rollup/pluginutils';
+
 import {
   ES_IMPORT_SUFFIX,
   EXTERNAL_SUFFIX,
@@ -9,13 +11,19 @@ import {
   WRAPPED_SUFFIX
 } from './helpers';
 import { resolveExtensions } from './resolve-id';
+import { generateAttributedId, getNormalizedAttributes } from './utils';
 
 export function getRequireResolver(
   extensions,
   detectCyclesAndConditional,
   currentlyResolving,
-  requireNodeBuiltins
+  requireNodeBuiltins,
+  supportsImportAttributeModuleIds = false
 ) {
+  const getModuleId = (resolved) =>
+    !supportsImportAttributeModuleIds || resolved.rawId
+      ? resolved.id
+      : generateAttributedId(resolved.id, resolved.attributes);
   const knownCjsModuleTypes = Object.create(null);
   const requiredIds = Object.create(null);
   const unconditionallyRequiredIds = Object.create(null);
@@ -68,7 +76,7 @@ export function getRequireResolver(
   };
 
   const analyzeRequiredModule = async (parentId, resolved, isConditional, loadModule) => {
-    const childId = resolved.id;
+    const childId = getModuleId(resolved);
     requiredIds[childId] = true;
     if (!(isConditional || knownCjsModuleTypes[parentId] === IS_WRAPPED_COMMONJS)) {
       unconditionallyRequiredIds[childId] = true;
@@ -85,9 +93,10 @@ export function getRequireResolver(
   };
 
   const getTypeForImportedModule = async (resolved, loadModule) => {
-    if (resolved.id in knownCjsModuleTypes) {
+    const moduleId = getModuleId(resolved);
+    if (moduleId in knownCjsModuleTypes) {
       // This handles cyclic ES dependencies
-      return knownCjsModuleTypes[resolved.id];
+      return knownCjsModuleTypes[moduleId];
     }
     const {
       meta: { commonjs }
@@ -96,10 +105,13 @@ export function getRequireResolver(
   };
 
   return {
-    getWrappedIds: () =>
-      Object.keys(knownCjsModuleTypes).filter(
-        (id) => knownCjsModuleTypes[id] === IS_WRAPPED_COMMONJS
-      ),
+    getWrappedIds: () => [
+      ...new Set(
+        Object.keys(knownCjsModuleTypes)
+          .filter((id) => knownCjsModuleTypes[id] === IS_WRAPPED_COMMONJS)
+          .map((id) => (supportsImportAttributeModuleIds ? stripAttributes(id) : id))
+      )
+    ],
     isRequiredId: (id) => requiredIds[id],
     async shouldTransformCachedModule({
       id: parentId,
@@ -121,9 +133,8 @@ export function getRequireResolver(
         if (getTypeForFullyAnalyzedModule(parentId) !== parentMeta.isCommonJS) {
           return true;
         }
-        for (const {
-          resolved: { id }
-        } of parentRequires) {
+        for (const { resolved } of parentRequires) {
+          const id = getModuleId(resolved);
           if (getTypeForFullyAnalyzedModule(id) !== parentMeta.isRequiredCommonJS[id]) {
             return true;
           }
@@ -131,13 +142,13 @@ export function getRequireResolver(
         // Now that we decided to go with the cached copy, neither the parent
         // module nor any of its children may change types anymore
         fullyAnalyzedModules[parentId] = true;
-        for (const {
-          resolved: { id }
-        } of parentRequires) {
-          fullyAnalyzedModules[id] = true;
+        for (const { resolved } of parentRequires) {
+          fullyAnalyzedModules[getModuleId(resolved)] = true;
         }
       }
-      const parentRequireSet = new Set((parentRequires || []).map(({ resolved: { id } }) => id));
+      const parentRequireSet = new Set(
+        (parentRequires || []).map(({ resolved }) => getModuleId(resolved))
+      );
       return (
         await Promise.all(
           Object.keys(resolvedSources)
@@ -172,7 +183,7 @@ export function getRequireResolver(
           sources.map(async ({ source, isConditional }) => {
             // Never analyze or proxy internal modules
             if (source.startsWith('\0')) {
-              return { id: source, allowProxy: false };
+              return { id: source, rawId: source, attributes: null, allowProxy: false };
             }
             currentlyResolvingForParent.add(source);
             const resolved =
@@ -182,69 +193,85 @@ export function getRequireResolver(
               })) || resolveExtensions(source, parentId, extensions);
             currentlyResolvingForParent.delete(source);
             if (!resolved) {
-              return { id: wrapId(source, EXTERNAL_SUFFIX), allowProxy: false };
+              const externalId = wrapId(source, EXTERNAL_SUFFIX);
+              return { id: externalId, rawId: externalId, attributes: null, allowProxy: false };
             }
-            const childId = resolved.id;
+            const attributes = supportsImportAttributeModuleIds
+              ? getNormalizedAttributes(resolved.attributes)
+              : null;
+            const childId = getModuleId(resolved);
             if (resolved.external) {
-              return { id: wrapId(childId, EXTERNAL_SUFFIX), allowProxy: false };
+              return {
+                id: wrapId(childId, EXTERNAL_SUFFIX),
+                rawId: wrapId(resolved.id, EXTERNAL_SUFFIX),
+                attributes,
+                allowProxy: false
+              };
             }
             parentMeta.requires.push({ resolved, isConditional });
             await analyzeRequiredModule(parentId, resolved, isConditional, rollupContext.load);
-            return { id: childId, allowProxy: true };
+            return { id: childId, rawId: resolved.id, attributes, allowProxy: true };
           })
         );
         parentMeta.isCommonJS = getTypeForFullyAnalyzedModule(parentId);
         fullyAnalyzedModules[parentId] = true;
-        return requireTargets.map(({ id: dependencyId, allowProxy }, index) => {
-          // eslint-disable-next-line no-multi-assign
-          let isCommonJS = (parentMeta.isRequiredCommonJS[dependencyId] =
-            getTypeForFullyAnalyzedModule(dependencyId));
-          // Special-case external Node built-ins to be handled via a lazy __require
-          // helper instead of hoisted ESM imports when strict wrapping is used.
-          // Only apply this when requireNodeBuiltins option is enabled.
-          const isExternalWrapped = isWrappedId(dependencyId, EXTERNAL_SUFFIX);
-          let resolvedDependencyId = dependencyId;
-          if (requireNodeBuiltins === true) {
-            if (parentMeta.isCommonJS === IS_WRAPPED_COMMONJS && !allowProxy && isExternalWrapped) {
-              const actualExternalId = unwrapId(dependencyId, EXTERNAL_SUFFIX);
-              if (actualExternalId.startsWith('node:')) {
-                isCommonJS = IS_WRAPPED_COMMONJS;
-                parentMeta.isRequiredCommonJS[dependencyId] = isCommonJS;
-              }
-            } else if (isExternalWrapped && !allowProxy) {
-              // If the parent is not wrapped but the dependency is a node: builtin external,
-              // unwrap the EXTERNAL_SUFFIX so it's treated as a normal external.
-              // This avoids trying to load the lazy __require proxy for non-wrapped contexts.
-              const actualExternalId = unwrapId(dependencyId, EXTERNAL_SUFFIX);
-              if (actualExternalId.startsWith('node:')) {
-                resolvedDependencyId = actualExternalId;
+        return requireTargets.map(
+          ({ id: dependencyId, rawId: dependencyRawId, attributes, allowProxy }, index) => {
+            // eslint-disable-next-line no-multi-assign
+            let isCommonJS = (parentMeta.isRequiredCommonJS[dependencyId] =
+              getTypeForFullyAnalyzedModule(dependencyId));
+            // Special-case external Node built-ins to be handled via a lazy __require
+            // helper instead of hoisted ESM imports when strict wrapping is used.
+            // Only apply this when requireNodeBuiltins option is enabled.
+            const isExternalWrapped = isWrappedId(dependencyRawId, EXTERNAL_SUFFIX);
+            let resolvedDependencyId = dependencyRawId;
+            if (requireNodeBuiltins === true) {
+              if (
+                parentMeta.isCommonJS === IS_WRAPPED_COMMONJS &&
+                !allowProxy &&
+                isExternalWrapped
+              ) {
+                const actualExternalId = unwrapId(dependencyRawId, EXTERNAL_SUFFIX);
+                if (actualExternalId.startsWith('node:')) {
+                  isCommonJS = IS_WRAPPED_COMMONJS;
+                  parentMeta.isRequiredCommonJS[dependencyId] = isCommonJS;
+                }
+              } else if (isExternalWrapped && !allowProxy) {
+                // If the parent is not wrapped but the dependency is a node: builtin external,
+                // unwrap the EXTERNAL_SUFFIX so it's treated as a normal external.
+                // This avoids trying to load the lazy __require proxy for non-wrapped contexts.
+                const actualExternalId = unwrapId(dependencyRawId, EXTERNAL_SUFFIX);
+                if (actualExternalId.startsWith('node:')) {
+                  resolvedDependencyId = actualExternalId;
+                }
               }
             }
+            const isWrappedCommonJS = isCommonJS === IS_WRAPPED_COMMONJS;
+            fullyAnalyzedModules[dependencyId] = true;
+            const moduleInfo =
+              isWrappedCommonJS && !isExternalWrapped
+                ? rollupContext.getModuleInfo(dependencyId)
+                : null;
+            // For wrapped dependencies, annotate the generated require call as pure only
+            // when Rollup has module info and it explicitly reports no side effects.
+            // Note: For external Node built-ins (handled via EXTERNAL_SUFFIX), the module
+            // has not been loaded yet at this point and getModuleInfo returns null.
+            // Default to side effects = true in that case to be safe.
+            // Preserve Rollup's tri-state semantics (true | false | 'no-treeshake') when available.
+            const wrappedModuleSideEffects = !isWrappedCommonJS
+              ? false
+              : moduleInfo?.moduleSideEffects ?? true;
+            return {
+              wrappedModuleSideEffects,
+              source: sources[index].source,
+              id: allowProxy
+                ? wrapId(resolvedDependencyId, isWrappedCommonJS ? WRAPPED_SUFFIX : PROXY_SUFFIX)
+                : resolvedDependencyId,
+              attributes,
+              isCommonJS
+            };
           }
-          const isWrappedCommonJS = isCommonJS === IS_WRAPPED_COMMONJS;
-          fullyAnalyzedModules[dependencyId] = true;
-          const moduleInfo =
-            isWrappedCommonJS && !isExternalWrapped
-              ? rollupContext.getModuleInfo(dependencyId)
-              : null;
-          // For wrapped dependencies, annotate the generated require call as pure only
-          // when Rollup has module info and it explicitly reports no side effects.
-          // Note: For external Node built-ins (handled via EXTERNAL_SUFFIX), the module
-          // has not been loaded yet at this point and getModuleInfo returns null.
-          // Default to side effects = true in that case to be safe.
-          // Preserve Rollup's tri-state semantics (true | false | 'no-treeshake') when available.
-          const wrappedModuleSideEffects = !isWrappedCommonJS
-            ? false
-            : moduleInfo?.moduleSideEffects ?? true;
-          return {
-            wrappedModuleSideEffects,
-            source: sources[index].source,
-            id: allowProxy
-              ? wrapId(resolvedDependencyId, isWrappedCommonJS ? WRAPPED_SUFFIX : PROXY_SUFFIX)
-              : resolvedDependencyId,
-            isCommonJS
-          };
-        });
+        );
       },
     isCurrentlyResolving(source, parentId) {
       const currentlyResolvingForParent = currentlyResolving.get(parentId);
