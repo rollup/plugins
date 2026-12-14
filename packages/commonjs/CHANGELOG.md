@@ -1,5 +1,13 @@
 # @rollup/plugin-commonjs ChangeLog
 
+## v29.1.2
+
+_2026-12-14_
+
+### Bugfixes
+
+- commonjs: preserve resolved import attributes for static requires ([#2080](https://github.com/rollup/plugins/issues/2080))
+
 ## v29.1.1
 
 _2026-12-10_
