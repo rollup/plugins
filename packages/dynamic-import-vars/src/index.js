@@ -1,123 +1,148 @@
 import path from 'path';
+import { callbackify } from 'util';
 
-import { walk } from 'estree-walker';
-import MagicString from 'magic-string';
 import fastGlob from 'fast-glob';
-import { generate } from 'astring';
-
-import { createFilter } from '@rollup/pluginutils';
 
 import { dynamicImportToGlob, VariableDynamicImportError } from './dynamic-import-to-glob';
 
-function dynamicImportVariables({ include, exclude, warnOnError, errorWhenNoFilesFound } = {}) {
-  const filter = createFilter(include, exclude);
+const mayContainDynamicImport = /\bimport\s*(?:\(|\/)/;
+const INVALID_DYNAMIC_IMPORT = 'INVALID_DYNAMIC_IMPORT';
+const NO_FILES_FOUND = 'NO_FILES_FOUND';
 
-  return {
-    name: 'rollup-plugin-dynamic-import-variables',
+function withPluginCode(error, pluginCode) {
+  return Object.assign(error, { pluginCode });
+}
 
-    transform(code, id, transformOptions) {
-      const rawId = (transformOptions && transformOptions.rawId) || id;
-      if (!filter(id)) {
-        return null;
-      }
+function toRelativeSpecifier(matchedPath) {
+  return matchedPath.startsWith('./') || matchedPath.startsWith('../')
+    ? matchedPath
+    : `./${matchedPath}`;
+}
 
-      const parsed = this.parse(code);
+function createRuntimeFunction({ index, optionsSource, paths }) {
+  const cases = paths
+    .map(
+      (dynamicPath) =>
+        `    case '${dynamicPath}': return import('${dynamicPath}'${
+          optionsSource ? `, ${optionsSource}` : ''
+        });`
+    )
+    .join('\n');
 
-      let dynamicImportIndex = -1;
-      let ms;
-
-      walk(parsed, {
-        enter: (node) => {
-          if (node.type !== 'ImportExpression') {
-            return;
-          }
-          dynamicImportIndex += 1;
-
-          let importArg;
-          if (node.arguments && node.arguments.length > 0) {
-            // stringify the argument node, without indents, removing newlines and using single quote strings
-            importArg = generate(node.arguments[0], { indent: '' })
-              .replace(/\n/g, '')
-              .replace(/"/g, "'");
-          }
-
-          try {
-            // see if this is a variable dynamic import, and generate a glob expression
-            const glob = dynamicImportToGlob(node.source, code.substring(node.start, node.end));
-
-            if (!glob) {
-              // this was not a variable dynamic import
-              return;
-            }
-
-            // execute the glob
-            const result = fastGlob.sync(glob, { cwd: path.dirname(rawId) });
-            const paths = result.map((r) =>
-              r.startsWith('./') || r.startsWith('../') ? r : `./${r}`
-            );
-
-            if (errorWhenNoFilesFound && paths.length === 0) {
-              const error = new Error(
-                `No files found in ${glob} when trying to dynamically load concatted string from ${rawId}`
-              );
-              if (warnOnError) {
-                this.warn(error);
-              } else {
-                this.error(error);
-              }
-            }
-
-            // create magic string if it wasn't created already
-            ms = ms || new MagicString(code);
-            // unpack variable dynamic import into a function with import statements per file, rollup
-            // will turn these into chunks automatically
-            ms.prepend(
-              `function __variableDynamicImportRuntime${dynamicImportIndex}__(path) {
+  return `function __variableDynamicImportRuntime${index}__(path) {
   switch (path) {
-${paths
-  .map((p) => `    case '${p}': return import('${p}'${importArg ? `, ${importArg}` : ''});`)
-  .join('\n')}
+${cases}
 ${`    default: return new Promise(function(resolve, reject) {
       (typeof queueMicrotask === 'function' ? queueMicrotask : setTimeout)(
         reject.bind(null, new Error("Unknown variable dynamic import: " + path))
       );
     })\n`}   }
- }\n\n`
-            );
+ }\n\n`;
+}
 
-            // call the runtime function instead of doing a dynamic import, the import specifier will
-            // be evaluated at runtime and the correct import will be returned by the injected function
-            ms.overwrite(
-              node.start,
-              node.start + 6,
-              `__variableDynamicImportRuntime${dynamicImportIndex}__`
-            );
-          } catch (error) {
-            if (error instanceof VariableDynamicImportError) {
-              // TODO: line number
-              if (warnOnError) {
-                this.warn(error);
-              } else {
-                this.error(error);
+function toFastGlobStats(stats) {
+  return {
+    isBlockDevice: () => false,
+    isCharacterDevice: () => false,
+    isDirectory: () => stats.isDirectory(),
+    isFIFO: () => false,
+    isFile: () => stats.isFile(),
+    isSocket: () => false,
+    isSymbolicLink: () => false
+  };
+}
+
+function createFileSystemAdapter(rollupFs) {
+  return {
+    lstat: callbackify(async (operationPath) =>
+      toFastGlobStats(await rollupFs.lstat(operationPath))
+    ),
+    readdir: callbackify((operationPath, options) => rollupFs.readdir(operationPath, options)),
+    stat: callbackify(async (operationPath) => toFastGlobStats(await rollupFs.stat(operationPath)))
+  };
+}
+
+function dynamicImportVariables({ include, exclude, warnOnError, errorWhenNoFilesFound } = {}) {
+  return {
+    name: 'rollup-plugin-dynamic-import-variables',
+
+    transform: {
+      filter: {
+        id: { include, exclude },
+        code: mayContainDynamicImport
+      },
+
+      async handler(code, id, { rawId }) {
+        const dynamicImports = [];
+        let dynamicImportIndex = -1;
+
+        const { codeEditor } = await this.parseAndWalk(
+          code,
+          {
+            ImportExpression(node) {
+              dynamicImportIndex += 1;
+              const { end, options, source, start } = node;
+              try {
+                const glob = dynamicImportToGlob(source, code.slice(start, end));
+                if (!glob) return;
+                dynamicImports.push({
+                  glob,
+                  index: dynamicImportIndex,
+                  optionsSource: options ? code.slice(options.start, options.end) : null,
+                  start
+                });
+              } catch (error) {
+                if (!(error instanceof VariableDynamicImportError)) throw error;
+                dynamicImports.push({ error: withPluginCode(error, INVALID_DYNAMIC_IMPORT) });
               }
-            } else {
-              this.error(error);
             }
+          },
+          { codeEditor: true }
+        );
+
+        if (dynamicImports.length === 0) {
+          return null;
+        }
+
+        const directory = path.dirname(rawId);
+        const fileSystem = createFileSystemAdapter(this.fs);
+        const reportError = (error) => (warnOnError ? this.warn(error) : this.error(error));
+
+        for (const dynamicImport of dynamicImports) {
+          if (dynamicImport.error) {
+            reportError(dynamicImport.error);
+          } else {
+            const { glob, index, optionsSource, start } = dynamicImport;
+            // eslint-disable-next-line no-await-in-loop
+            const paths = (await fastGlob(glob, { cwd: directory, fs: fileSystem }))
+              .sort()
+              .map(toRelativeSpecifier);
+
+            if (errorWhenNoFilesFound && paths.length === 0) {
+              reportError(
+                withPluginCode(
+                  new Error(
+                    `No files found in ${glob} when trying to dynamically load concatted string from ${rawId}`
+                  ),
+                  NO_FILES_FOUND
+                )
+              );
+            }
+
+            codeEditor.prepend(createRuntimeFunction({ index, optionsSource, paths }));
+            codeEditor.overwrite(start, start + 6, `__variableDynamicImportRuntime${index}__`);
           }
         }
-      });
 
-      if (ms && dynamicImportIndex !== -1) {
+        if (!codeEditor.hasChanged()) {
+          return null;
+        }
+
         return {
-          code: ms.toString(),
-          map: ms.generateMap({
-            file: rawId,
-            includeContent: true,
-            hires: true
-          })
+          code: codeEditor.toString(),
+          map: codeEditor.generateMap()
         };
       }
-      return null;
     }
   };
 }
