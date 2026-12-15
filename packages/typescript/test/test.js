@@ -1,5 +1,6 @@
 const path = require('path');
 const fs = require('fs');
+const { createRequire } = require('module');
 
 const commonjs = require('@rollup/plugin-commonjs');
 const { rollup, VERSION, watch } = require('rollup');
@@ -968,6 +969,21 @@ test.sequential('supports dynamic imports', async () => {
     inlineDynamicImportsOnOutput ? { ...outputOptions, inlineDynamicImports: true } : outputOptions
   );
   expect(code.includes("console.log('dynamic')")).toBe(true);
+});
+test.sequential('provides the rewrite helper for computed dynamic imports', async () => {
+  const requireFromWorkspace = createRequire(path.resolve(__dirname, '../../../package.json'));
+  const bundle = await rollup({
+    input: 'fixtures/rewrite-dynamic-imports/main.ts',
+    plugins: [
+      typescript({
+        tsconfig: 'fixtures/rewrite-dynamic-imports/tsconfig.json',
+        typescript: requireFromWorkspace('typescript')
+      })
+    ],
+    onwarn
+  });
+  const { load } = await evaluateBundle(bundle);
+  await expect(load('node:path')).resolves.toMatchObject({ sep: path.sep });
 });
 test.sequential('supports CommonJS imports when the output format is CommonJS', async () => {
   const bundle = await rollup({

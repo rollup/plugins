@@ -19,7 +19,7 @@ export const OVERRIDABLE_EMIT_COMPILER_OPTIONS: Partial<CompilerOptions> = {
 };
 
 export const FORCED_COMPILER_OPTIONS: Partial<CompilerOptions> = {
-  // Always use tslib
+  // Prefer external helpers from tslib.
   noEmitHelpers: true,
   importHelpers: true,
   // Preventing Typescript from resolving code may break compilation

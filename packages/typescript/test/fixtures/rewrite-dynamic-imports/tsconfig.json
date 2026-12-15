@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "target": "es2020",
+    "rewriteRelativeImportExtensions": true
+  },
+  "files": ["main.ts"]
+}
