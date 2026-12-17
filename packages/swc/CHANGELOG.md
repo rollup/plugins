@@ -1,5 +1,13 @@
 # @rollup/plugin-swc ChangeLog
 
+## v0.5.1
+
+_2026-12-17_
+
+### Bugfixes
+
+- swc: support Rollup 4 typings ([#2084](https://github.com/rollup/plugins/issues/2084))
+
 ## v0.5.0
 
 _2026-12-10_
