@@ -1,4 +1,5 @@
 {
-  "presets": [ ["@babel/env", { "loose": true } ] ],
+  "presets": [ "@babel/env" ],
+  "assumptions": { "setClassMethods": true, "constantSuper": true, "noClassCalls": true, "superIsCallableConstructor": true },
   "ignore": ["ignored.js"]
 }
