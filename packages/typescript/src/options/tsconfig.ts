@@ -196,6 +196,11 @@ export function parseTypescriptConfig(
     );
   }
 
+  if (parsedConfig.options.rewriteRelativeImportExtensions === true) {
+    // TypeScript emits the dynamic import rewrite helper inline, even with importHelpers.
+    parsedConfig.options.noEmitHelpers = false;
+  }
+
   const autoSetSourceMap = normalizeCompilerOptions(ts, parsedConfig.options);
 
   return {

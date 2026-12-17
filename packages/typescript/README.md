@@ -332,7 +332,8 @@ Declaration files are automatically included if they are listed in the `files` f
 
 These compiler options are ignored by Rollup:
 
-- `noEmitHelpers`, `importHelpers`: The `tslib` helper module always must be used.
+- `importHelpers`, `noEmitHelpers`: The plugin uses `tslib` for helpers. With
+  `rewriteRelativeImportExtensions`, TypeScript can emit the dynamic import rewrite helper inline.
 - `noEmit`, `emitDeclarationOnly`: Typescript needs to emit code for the plugin to work with.
   - _Note: While this was true for early iterations of `@rollup/plugin-typescript`, it is no longer. To override this behavior, and defer to `tsconfig.json` for these options, see the [`noForceEmit`](#noForceEmit) option_
 - `noResolve`: Preventing Typescript from resolving code may break compilation
