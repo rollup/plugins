@@ -1,6 +1,12 @@
+import type { FilterPattern } from '@rollup/pluginutils';
 import type { Plugin } from 'rollup';
+import type { Options as SWCOptions } from '@swc/core';
 
-import type { Options } from '../src';
+interface Options {
+  swc?: SWCOptions;
+  include?: FilterPattern;
+  exclude?: FilterPattern;
+}
 
 /**
  * A Rollup plugin to transpile TypeScript/JavaScript with the speedy-web-compiler (swc).
