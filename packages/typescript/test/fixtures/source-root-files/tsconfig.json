@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "module": "esnext",
+    "target": "esnext",
+    "strict": true,
+    "sourceMap": true,
+    "sourceRoot": "./src"
+  },
+  "files": ["src/index.ts"]
+}

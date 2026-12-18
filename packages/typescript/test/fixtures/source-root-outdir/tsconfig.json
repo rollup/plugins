@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "module": "esnext",
+    "target": "esnext",
+    "strict": true,
+    "sourceMap": true,
+    "sourceRoot": "./src",
+    "outDir": "dist"
+  },
+  "include": ["src"]
+}
