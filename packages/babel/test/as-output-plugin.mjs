@@ -1,6 +1,10 @@
 import * as nodePath from 'path';
 import { fileURLToPath } from 'url';
 
+import { version as babelVersion } from '@babel/core';
+import externalHelpers from '@babel/plugin-external-helpers';
+import transformRuntime from '@babel/plugin-transform-runtime';
+import presetEnv from '@babel/preset-env';
 import { test, expect } from 'vitest';
 import { rollup, VERSION } from 'rollup';
 
@@ -13,6 +17,23 @@ const [rollupMajor, rollupMinor] = VERSION.split('.').map(Number);
 const hasAugmentedPluginLogs = rollupMajor > 4 || (rollupMajor === 4 && rollupMinor >= 13);
 const DIRNAME = fileURLToPath(new URL('.', import.meta.url));
 const FIXTURES = `${DIRNAME}/fixtures/`;
+const BABEL_8 = babelVersion.startsWith('8.');
+
+/**
+ * Tests pass plugin modules instead of names. Babel resolves names with its
+ * own resolver, which `test:earliest` cannot redirect to Babel 7. Parallel
+ * tests keep names because workers need serializable options, so their
+ * workers always load the default Babel.
+ */
+
+/**
+ * Babel 8 preset-env targets browserslist `defaults` when no
+ * targets are set; Babel 7 compiled everything to ES5. Pin ES5
+ * so expectations hold on both majors.
+ */
+process.env.BROWSERSLIST = 'ie 11';
+const ESM = BABEL_8 ? '' : 'esm/';
+const DEFAULT = BABEL_8 ? '.default' : '';
 function getLocation(source, charIndex) {
   const lines = source.split('\n');
   const len = lines.length;
@@ -58,7 +79,7 @@ async function generate(input, babelOptions = {}, generateOptions = {}, rollupOp
 }
 test('allows running the plugin on the output via output options', async () => {
   const code = await generate('basic/main.js', {
-    presets: ['@babel/env']
+    presets: [presetEnv]
   });
   expect(code.includes('const')).toBe(false);
 });
@@ -70,15 +91,8 @@ test("allows transform-runtime to be used with `useESModules: false` (the defaul
   const code = await generate(
     'runtime-helpers/main.js',
     {
-      presets: ['@babel/env'],
-      plugins: [
-        [
-          '@babel/transform-runtime',
-          {
-            useESModules: false
-          }
-        ]
-      ]
+      presets: [presetEnv],
+      plugins: [transformRuntime]
     },
     {
       format: 'cjs'
@@ -86,8 +100,8 @@ test("allows transform-runtime to be used with `useESModules: false` (the defaul
   );
   expect(code).toBe(`'use strict';
 
-var _createClass = require("@babel/runtime/helpers/createClass");
-var _classCallCheck = require("@babel/runtime/helpers/classCallCheck");
+var _createClass = require("@babel/runtime/helpers/createClass")${DEFAULT};
+var _classCallCheck = require("@babel/runtime/helpers/classCallCheck")${DEFAULT};
 var Foo = /*#__PURE__*/_createClass(function Foo() {
   _classCallCheck(this, Foo);
 });
@@ -98,22 +112,15 @@ test("allows transform-runtime to be used with `useESModules: true` and `format:
   const code = await generate(
     'runtime-helpers/main.js',
     {
-      presets: ['@babel/env'],
-      plugins: [
-        [
-          '@babel/transform-runtime',
-          {
-            useESModules: true
-          }
-        ]
-      ]
+      presets: [presetEnv],
+      plugins: [BABEL_8 ? transformRuntime : [transformRuntime, { useESModules: true }]]
     },
     {
       format: 'es'
     }
   );
-  expect(code).toBe(`import _createClass from "@babel/runtime/helpers/esm/createClass";
-import _classCallCheck from "@babel/runtime/helpers/esm/classCallCheck";
+  expect(code).toBe(`import _createClass from "@babel/runtime/helpers/${ESM}createClass";
+import _classCallCheck from "@babel/runtime/helpers/${ESM}classCallCheck";
 var Foo = /*#__PURE__*/_createClass(function Foo() {
   _classCallCheck(this, Foo);
 });
@@ -147,7 +154,7 @@ test('generates sourcemap by default', async () => {
     source: 'test/fixtures/class/main.js'.split(nodePath.sep).join('/'),
     line: 3,
     column: 12,
-    name: target
+    name: BABEL_8 ? null : target
   });
 });
 test('allows using external-helpers plugin even if the externalHelpers flag is not passed', async () => {
@@ -155,8 +162,8 @@ test('allows using external-helpers plugin even if the externalHelpers flag is n
   const code = await generate(
     'external-helpers/main.js',
     {
-      presets: ['@babel/env'],
-      plugins: ['@babel/external-helpers']
+      presets: [presetEnv],
+      plugins: [externalHelpers]
     },
     {},
     {
@@ -210,8 +217,7 @@ test('transforms all chunks in a code-splitting setup', async () => {
       format: 'es',
       plugins: [
         getBabelOutputPlugin({
-          plugins: ['@babel/syntax-dynamic-import'],
-          presets: ['@babel/env']
+          presets: [presetEnv]
         })
       ]
     },
@@ -247,7 +253,7 @@ test('transforms all chunks when preserving modules', async () => {
       preserveModules: true,
       plugins: [
         getBabelOutputPlugin({
-          presets: ['@babel/env']
+          presets: [presetEnv]
         })
       ]
     },
@@ -325,7 +331,7 @@ test('allows using a Rollup output format other than esm or cjs with allowAllFor
   const code = await generate(
     'basic/main.js',
     {
-      presets: ['@babel/env'],
+      presets: [presetEnv],
       allowAllFormats: true
     },
     {
@@ -346,7 +352,7 @@ test('allows using Babel to transform to other formats', async () => {
     {
       presets: [
         [
-          '@babel/env',
+          presetEnv,
           {
             modules: 'umd'
           }
@@ -379,7 +385,7 @@ test('allows using Babel to transform to other formats', async () => {
 });
 test('loads configuration files when configFile is passed', async () => {
   const code = await generate('config-file/main.js', {
-    configFile: nodePath.resolve(DIRNAME, 'fixtures/config-file/config.json')
+    configFile: nodePath.resolve(DIRNAME, 'fixtures/config-file/config.cjs')
   });
   expect(code).toBe(`'use strict';
 
@@ -403,7 +409,7 @@ test('allows excluding manual chunks from output transform via `excludeChunks`',
       plugins: [
         getBabelOutputPlugin({
           // Transform generated code but skip the 'vendor' manual chunk
-          presets: ['@babel/env'],
+          presets: [presetEnv],
           excludeChunks: ['vendor']
         })
       ]
