@@ -1,5 +1,6 @@
-import type { FilterPattern } from '@rollup/pluginutils';
 import type { Plugin } from 'rollup';
+
+type FilterPattern = string | RegExp | readonly (string | RegExp)[] | null;
 
 interface RollupStripOptions {
   /**

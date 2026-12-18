@@ -171,7 +171,7 @@ class Foo {
 "
 `;
 
-exports[`removing a lable also works for expressions 1`] = `
+exports[`removing a label also works for expressions 1`] = `
 "/* eslint-disable */
   before();after();
 "
@@ -191,17 +191,17 @@ console.log(['h', 'e', 'y'].forEach((letter) => (void 0)))
 "
 `;
 
-exports[`rewrtestes inline call expressions (not expression statements) as void 0 1`] = `
+exports[`rewrites inline call expressions (not expression statements) as void 0 1`] = `
 "DEBUG && (void 0);
 "
 `;
 
-exports[`rewrtestes inline if expessions as void 0 1`] = `
+exports[`rewrites inline if expressions as void 0 1`] = `
 "if (DEBUG) (void 0);
 "
 `;
 
-exports[`rewrtestes inline while expressions as void 0 1`] = `
+exports[`rewrites inline while expressions as void 0 1`] = `
 "while (test()) (void 0);
 "
 `;

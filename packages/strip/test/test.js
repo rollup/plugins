@@ -1,165 +1,277 @@
-const fs = require('fs');
+const { readFileSync } = require('fs');
 const path = require('path');
 
-const acorn = require('acorn');
+const { rollup } = require('rollup');
 
 const strip = require('..');
 
-const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const virtualModules = (modules) => {
+  return {
+    name: 'virtual-modules',
+    resolveId(source) {
+      return source in modules ? source : null;
+    },
+    load(id, { rawId }) {
+      return modules[rawId] ?? null;
+    }
+  };
+};
 
-const parse = (code) =>
-  acorn.parse(code, {
-    sourceType: 'module',
-    ecmaVersion: 9
+const transformInBuild = async (code, id, options) => {
+  let transformedCode;
+  let combinedMap;
+  const bundle = await rollup({
+    input: id,
+    plugins: [
+      virtualModules({ [id]: code }),
+      strip(options),
+      {
+        name: 'capture',
+        transform(transformed) {
+          transformedCode = transformed;
+          combinedMap = this.getCombinedSourcemap();
+          return null;
+        }
+      }
+    ]
   });
-
-const transform = (input, id, options, transformOptions) => {
-  const output = strip(options).transform.call({ parse }, input, id, transformOptions);
-
-  return output ? output.code : input;
+  await bundle.close();
+  return { code: transformedCode, map: combinedMap };
 };
 
-const compare = (fixture, options) => {
+const compare = async (fixture, options) => {
   const filename = path.resolve(`test/fixtures/${fixture}/input.js`);
-
-  expect(transform(fs.readFileSync(filename, 'utf-8'), filename, options)).toMatchSnapshot();
+  const code = readFileSync(filename, 'utf-8');
+  const { code: transformedCode } = await transformInBuild(code, filename, options);
+  expect(transformedCode).toMatchSnapshot();
 };
 
-test('can be configured to make no changes', () => {
-  compare('no-changes', {
+const buildFixture = async (fixture, file, options) => {
+  const bundle = await rollup({
+    input: path.resolve(`test/fixtures/${fixture}/${file}`),
+    plugins: [strip(options)]
+  });
+  const { output } = await bundle.generate({ format: 'es' });
+  await bundle.close();
+  return output[0].code;
+};
+
+const base64Digits = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+const decodeVlqValues = (segment) => {
+  const values = [];
+  let value = 0;
+  let shift = 0;
+
+  for (const character of segment) {
+    const digit = base64Digits.indexOf(character);
+    value += (digit % 32) * 2 ** shift;
+
+    if (digit < 32) {
+      values.push(value % 2 === 1 ? -(value - 1) / 2 : value / 2);
+      value = 0;
+      shift = 0;
+    } else {
+      shift += 5;
+    }
+  }
+
+  return values;
+};
+
+const originalLineOf = ({ mappings }, generatedLine) => {
+  const lines = mappings.split(';');
+  const segments = [
+    ...lines.slice(0, generatedLine - 1).flatMap((line) => line.split(',')),
+    lines[generatedLine - 1].split(',')[0]
+  ];
+
+  return (
+    segments
+      .filter(Boolean)
+      .reduce((line, segment) => line + (decodeVlqValues(segment)[2] ?? 0), 0) + 1
+  );
+};
+
+test('can be configured to make no changes', async () => {
+  await compare('no-changes', {
     labels: [],
     functions: [],
     debugger: false
   });
 });
 
-test('excluded files do not get changed', () => {
-  compare('excluded-not-changed', { exclude: `**/excluded-not-changed/input.js` });
+test('does not register a transform hook when there is nothing to remove', () => {
+  expect(strip({ labels: [], functions: [], debugger: false }).transform).toBeUndefined();
 });
 
-test('removes debugger statements', () => {
-  compare('debugger');
+test('excluded files do not get changed', async () => {
+  await compare('excluded-not-changed', { exclude: `**/excluded-not-changed/input.js` });
 });
 
-test('does not remove debugger statements with debugger: false', () => {
-  compare('debugger-false', { debugger: false });
+test('removes debugger statements', async () => {
+  await compare('debugger');
 });
 
-test('empty functions list leaves console statements', () => {
-  compare('no-changes', { functions: [] });
+test('does not remove debugger statements with debugger: false', async () => {
+  await compare('debugger-false', { debugger: false });
 });
 
-test('removes console statements', () => {
-  compare('console');
+test('empty functions list leaves console statements', async () => {
+  await compare('no-changes', { functions: [] });
 });
 
-test('removes assert statements', () => {
-  compare('assert');
+test('removes console statements', async () => {
+  await compare('console');
 });
 
-test('empty functions list leaves assert statements', () => {
-  compare('assert', { functions: [] });
+test('removes assert statements', async () => {
+  await compare('assert');
 });
 
-test('leaves console statements if custom functions are provided', () => {
-  compare('console-custom', { functions: ['console.log'] });
+test('empty functions list leaves assert statements', async () => {
+  await compare('assert', { functions: [] });
 });
 
-test('removes custom functions', () => {
-  compare('custom', { functions: ['debug', 'custom.*'] });
+test('leaves console statements if custom functions are provided', async () => {
+  await compare('console-custom', { functions: ['console.log'] });
 });
 
-test('rewrtestes inline call expressions (not expression statements) as void 0', () => {
-  compare('inline-call-expressions');
+test('removes custom functions', async () => {
+  await compare('custom', { functions: ['debug', 'custom.*'] });
 });
 
-test('rewrtestes inline if expessions as void 0', () => {
-  compare('inline-if');
+test('rewrites inline call expressions (not expression statements) as void 0', async () => {
+  await compare('inline-call-expressions');
 });
 
-test('rewrites expressions as void 0 in lambdas', () => {
-  compare('lambda-void', { functions: ['console.warn'] });
+test('rewrites inline if expressions as void 0', async () => {
+  await compare('inline-if');
 });
 
-test('removes expressions in if blocks', () => {
-  compare('if-block');
+test('rewrites expressions as void 0 in lambdas', async () => {
+  await compare('lambda-void', { functions: ['console.warn'] });
 });
 
-test('removes methods of this', () => {
-  compare('this-method', { functions: ['this.*'] });
+test('removes expressions in if blocks', async () => {
+  await compare('if-block');
 });
 
-test('removes super calls', () => {
-  compare('super-method', { functions: ['super.log'] });
+test('removes methods of this', async () => {
+  await compare('this-method', { functions: ['this.*'] });
 });
 
-test('replaces case body with void 0', () => {
-  compare('switch-case');
+test('removes super calls', async () => {
+  await compare('super-method', { functions: ['super.log'] });
 });
 
-test('rewrtestes inline while expressions as void 0', () => {
-  compare('inline-while');
+test('replaces case body with void 0', async () => {
+  await compare('switch-case');
 });
 
-test('supports object destructuring assignments with default values', () => {
-  compare('object-destructuring-default');
+test('rewrites inline while expressions as void 0', async () => {
+  await compare('inline-while');
 });
 
-test('removes labeled blocks', () => {
-  compare('label-block', { labels: ['untesttest'] });
+test('supports object destructuring assignments with default values', async () => {
+  await compare('object-destructuring-default');
 });
 
-test('removes multiple labeled blocks', () => {
-  compare('label-block-multiple', { labels: ['first', 'second'] });
+test('removes labeled blocks', async () => {
+  await compare('label-block', { labels: ['untesttest'] });
 });
 
-test('only removes specified blocks', () => {
-  compare('label-block-discriminate', { labels: ['second'] });
+test('removes multiple labeled blocks', async () => {
+  await compare('label-block-multiple', { labels: ['first', 'second'] });
 });
 
-test('removes labeled blocks when filtered function is present', () => {
-  compare('label-block', { labels: ['unittest'], functions: ['console.*'] });
+test('only removes specified blocks', async () => {
+  await compare('label-block-discriminate', { labels: ['second'] });
 });
 
-test('removes labeled blocks when functions list is empty', () => {
-  compare('label-block', { labels: ['unittest'], functions: [] });
+test('removes labeled blocks when filtered function is present', async () => {
+  await compare('label-block', { labels: ['unittest'], functions: ['console.*'] });
 });
 
-test('whitespace between label and colon is accepted', () => {
-  compare('label-whitespace', { labels: ['unittest'], functions: ['console.*'] });
+test('removes labeled blocks when functions list is empty', async () => {
+  await compare('label-block', { labels: ['unittest'], functions: [] });
 });
 
-test('removing a lable also works for expressions', () => {
-  compare('label-expression', { labels: ['unittest'] });
+test('whitespace between label and colon is accepted', async () => {
+  await compare('label-whitespace', { labels: ['unittest'], functions: ['console.*'] });
 });
 
-test('the same label can occur multiple times and all are removed', () => {
-  compare('label-multiple-times', { labels: ['unittest'] });
+test('removing a label also works for expressions', async () => {
+  await compare('label-expression', { labels: ['unittest'] });
 });
 
-test('removes labeled even with awkward spacing', () => {
-  compare('label-awkward-spacing', { labels: ['unittest'], functions: ['console.*'] });
+test('the same label can occur multiple times and all are removed', async () => {
+  await compare('label-multiple-times', { labels: ['unittest'] });
 });
 
-test('spaces around . in function calls are accepted', () => {
-  compare('functions-spaced', { labels: ['unittest'], functions: ['Test.f'] });
+test('removes labeled even with awkward spacing', async () => {
+  await compare('label-awkward-spacing', { labels: ['unittest'], functions: ['console.*'] });
 });
 
-test('function calls without object are replaced with (void 0)', () => {
-  compare('functions-direct', { labels: ['unittest'], functions: ['f'] });
+test('spaces around . in function calls are accepted', async () => {
+  await compare('functions-spaced', { labels: ['unittest'], functions: ['Test.f'] });
 });
 
-test('reports parse errors with the plain path instead of the attribute-encoded id', () => {
-  const filename = path.resolve('test/fixtures/console/input.js');
-  const id = `${filename}?attributes=%7B%22type%22%3A%22json%22%7D`;
-  let error;
+test('function calls without object are replaced with (void 0)', async () => {
+  await compare('functions-direct', { labels: ['unittest'], functions: ['f'] });
+});
 
-  try {
-    transform('console.log(', id, {}, { rawId: filename });
-  } catch (thrown) {
-    error = thrown;
-  }
+test('strips modules that are imported with attributes', async () => {
+  const code = await buildFixture('import-attributes', 'main.js', { include: '**/target.js' });
 
-  expect(error).toBeDefined();
-  expect(error.message).toMatch(new RegExp(` in ${escapeRegExp(filename)}$`));
+  expect(code).not.toContain('console.log');
+  expect(code).toContain("return 'target'");
+});
+
+test('does not strip virtual modules', async () => {
+  const virtualId = '\0virtual-helper.js';
+  const bundle = await rollup({
+    input: virtualId,
+    plugins: [virtualModules({ [virtualId]: "console.log('virtual');" }), strip()]
+  });
+  const { output } = await bundle.generate({ format: 'es' });
+  await bundle.close();
+
+  expect(output[0].code).toContain('console.log');
+});
+
+test('reports parse errors with the plain path instead of the attribute-encoded id', async () => {
+  const entryId = 'entry.js';
+  const brokenId = 'broken.js';
+
+  await expect(
+    rollup({
+      input: entryId,
+      plugins: [
+        virtualModules({
+          [entryId]: `import { broken } from '${brokenId}' with { type: 'javascript' };\nexport default broken;\n`,
+          [brokenId]: 'console.log(\n'
+        }),
+        strip()
+      ]
+    })
+  ).rejects.toMatchObject({
+    message: expect.stringMatching(/ in broken\.js$/),
+    plugin: 'strip',
+    pluginCode: 'PARSE_ERROR'
+  });
+});
+
+test('maps unedited code to its original position', async () => {
+  const code = "foo();\nconsole.log('stripped');\nbar();";
+  const { map } = await transformInBuild(code, 'input.js');
+
+  expect(originalLineOf(map, 2)).toBe(3);
+});
+
+test('does not contribute a sourcemap when sourceMap is false', async () => {
+  const code = "foo();\nconsole.log('stripped');\nbar();";
+  const { map } = await transformInBuild(code, 'input.js', { sourceMap: false });
+
+  expect(originalLineOf(map, 2)).toBe(2);
 });

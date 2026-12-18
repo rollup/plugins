@@ -21,7 +21,7 @@
     "default": "./dist/cjs/index.js"
   },
   "engines": {
-    "node": ">=14.0.0"
+    "node": ">=22.22.0"
   },
   "scripts": {
     "build": "rollup -c",
@@ -49,22 +49,16 @@
     "rollup-plugin"
   ],
   "peerDependencies": {
-    "rollup": "^1.20.0||^2.0.0||^3.0.0||^4.0.0||^5.0.0"
+    "rollup": "^5.0.0-9"
   },
   "peerDependenciesMeta": {
     "rollup": {
       "optional": true
     }
   },
-  "dependencies": {
-    "@rollup/pluginutils": "^5.6.0",
-    "estree-walker": "^2.0.2",
-    "magic-string": "^0.30.3"
-  },
   "devDependencies": {
-    "acorn": "^8.8.0",
     "rollup": "catalog:rollup-next",
-    "rollup-earliest": "npm:rollup@1.20.0"
+    "rollup-earliest": "npm:rollup@5.0.0-9"
   },
   "types": "./types/index.d.ts"
 }
