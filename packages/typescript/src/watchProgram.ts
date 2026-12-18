@@ -32,6 +32,8 @@ enum DiagnosticCode {
 interface CreateProgramOptions {
   /** Formatting host used to get some system functions and emit type errors. */
   formatHost: DiagnosticsHost;
+  /** Receives each compiler run's fatal diagnostics after TypeScript finishes reporting them. */
+  onErrors: (errors: readonly Diagnostic[]) => void;
   /** Parsed Typescript compiler options. */
   parsedOptions: ParsedCommandLine;
   /** Callback to save compiled files in memory. */
@@ -144,6 +146,7 @@ function createWatchHost(
   context: PluginContext,
   {
     formatHost,
+    onErrors,
     parsedOptions,
     writeFile,
     status,
@@ -153,13 +156,14 @@ function createWatchHost(
   }: CreateProgramOptions
 ): WatchCompilerHostOfFilesAndCompilerOptions<BuilderProgram> {
   const createProgram = ts.createEmitAndSemanticDiagnosticsBuilderProgram;
+  let errors: Diagnostic[] = [];
 
   const baseHost = ts.createWatchCompilerHost(
     parsedOptions.fileNames,
     parsedOptions.options,
     ts.sys,
     createProgram,
-    buildDiagnosticReporter(ts, context, formatHost),
+    buildDiagnosticReporter(ts, context, formatHost, (diagnostic) => errors.push(diagnostic)),
     status,
     parsedOptions.projectReferences
   );
@@ -202,7 +206,9 @@ function createWatchHost(
         );
       };
 
-      return baseHost.afterProgramCreate!(program);
+      baseHost.afterProgramCreate!(program);
+      onErrors(errors);
+      errors = [];
     },
     /** Add helper to deal with module resolution */
     resolveModuleNames(

@@ -5,11 +5,12 @@ import * as os from 'os';
 import { createFilter } from '@rollup/pluginutils';
 
 import type { Plugin, SourceDescription } from 'rollup';
-import type { Watch } from 'typescript';
+import type { Diagnostic } from 'typescript';
 
 import type { RollupTypescriptOptions } from '../types';
 
 import createFormattingHost from './diagnostics/host';
+import diagnosticToWarning from './diagnostics/toWarning';
 import createModuleResolver from './moduleResolution';
 import { getPluginOptions } from './options/plugin';
 import { emitParsedOptionsErrors, parseTypescriptConfig } from './options/tsconfig';
@@ -43,6 +44,7 @@ export default function typescript(options: RollupTypescriptOptions = {}): Plugi
   const tsCache = new TSCache(cacheDir);
   const emittedFiles = new Map<string, string>();
   const watchProgramHelper = new WatchProgramHelper();
+  let deferredErrors: readonly Diagnostic[] = [];
   let autoOutDir: string | null = null;
   // Centralize temp outDir cleanup to avoid duplication/drift across hooks
   const cleanupAutoOutDir = () => {
@@ -144,12 +146,12 @@ export default function typescript(options: RollupTypescriptOptions = {}): Plugi
   const formatHost = createFormattingHost(ts, parsedOptions.options);
   const resolveModule = createModuleResolver(ts, formatHost, filter);
 
-  let program: Watch<unknown> | null = null;
+  let program: ReturnType<typeof createWatchProgram> | null = null;
 
   return {
     name: 'typescript',
 
-    buildStart(rollupOptions) {
+    async buildStart(rollupOptions) {
       emitParsedOptionsErrors(ts, this, parsedOptions);
 
       preflight({
@@ -170,6 +172,9 @@ export default function typescript(options: RollupTypescriptOptions = {}): Plugi
       if (!program) {
         program = createWatchProgram(ts, this, {
           formatHost,
+          onErrors(errors) {
+            deferredErrors = errors;
+          },
           resolveModule,
           parsedOptions,
           writeFile(fileName, data) {
@@ -184,6 +189,31 @@ export default function typescript(options: RollupTypescriptOptions = {}): Plugi
           transformers,
           recreateTransformersOnRebuild
         });
+      }
+
+      // Let TypeScript finish reporting diagnostics before failing the Rollup build.
+      await watchProgramHelper.wait();
+      if (deferredErrors.length > 0) {
+        if (this.meta.watchMode) {
+          // buildStart fails before load can register dependencies with Rollup.
+          const compilerProgram = program.getProgram().getProgram();
+          const watchedFiles = new Set<string>();
+          for (const source of compilerProgram.getSourceFiles()) {
+            if (!compilerProgram.isSourceFileDefaultLibrary(source)) {
+              watchedFiles.add(path.normalize(source.fileName));
+            }
+          }
+          for (const diagnostic of deferredErrors) {
+            if (diagnostic.file) watchedFiles.add(path.normalize(diagnostic.file.fileName));
+          }
+          for (const file of watchedFiles) this.addWatchFile(file);
+        }
+        const [first, ...remaining] = deferredErrors;
+        const error = diagnosticToWarning(ts, formatHost, first);
+        if (remaining.length > 0) {
+          error.message += `\n${ts.formatDiagnostics(remaining, formatHost).trimEnd()}`;
+        }
+        this.error(error);
       }
     },
 
@@ -246,13 +276,12 @@ export default function typescript(options: RollupTypescriptOptions = {}): Plugi
       return null;
     },
 
-    async load(id, loadOptions?: { rawId?: string }) {
+    load(id, loadOptions?: { rawId?: string }) {
       const rawId = (loadOptions && loadOptions.rawId) || id;
 
       if (!filter(id)) return null;
 
       this.addWatchFile(rawId);
-      await watchProgramHelper.wait();
 
       const fileName = normalizePath(rawId);
       if (!parsedOptions.fileNames.includes(fileName)) {
