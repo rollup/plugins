@@ -4,6 +4,7 @@ import * as fs from 'node:fs';
 import { fileURLToPath } from 'url';
 
 import { version as babelVersion } from '@babel/core';
+import presetEnv from '@babel/preset-env';
 import { test, expect } from 'vitest';
 import { rollup, VERSION } from 'rollup';
 import jsonPlugin from '@rollup/plugin-json';
@@ -22,6 +23,13 @@ const getUnresolvedImportWarning = (source, importer) =>
     ? `'${source}' is imported by ${importer}, but could not be resolved – treating it as an external dependency`
     : `"${source}" is imported by "${importer}", but could not be resolved – treating it as an external dependency.`;
 const BABEL_8 = babelVersion.startsWith('8.');
+
+/**
+ * Tests pass plugin modules instead of names. Babel resolves names with its
+ * own resolver, which `test:earliest` cannot redirect to Babel 7. Parallel
+ * tests keep names because workers need serializable options, so their
+ * workers always load the default Babel.
+ */
 
 /**
  * Babel 8 preset-env targets browserslist `defaults` when no
@@ -671,7 +679,7 @@ test('can be used as an input plugin while transforming the output', async () =>
     input: `${FIXTURES}basic/main.js`,
     plugins: [
       getBabelOutputPlugin({
-        presets: ['@babel/env']
+        presets: [presetEnv]
       })
     ]
   });
@@ -685,7 +693,7 @@ test('works as a CJS plugin', async () => {
     input: `${FIXTURES}basic/main.js`,
     plugins: [
       babelPluginCjs({
-        presets: ['@babel/env']
+        presets: [presetEnv]
       })
     ]
   });

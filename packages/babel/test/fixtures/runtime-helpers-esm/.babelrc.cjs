@@ -5,11 +5,11 @@
 module.exports = (api) => {
   api.cache.never();
   return {
-    presets: ['@babel/env'],
+    presets: [require('@babel/preset-env')],
     plugins: [
       api.version.startsWith('8.')
-        ? '@babel/transform-runtime'
-        : ['@babel/transform-runtime', { useESModules: true }]
+        ? require('@babel/plugin-transform-runtime')
+        : [require('@babel/plugin-transform-runtime'), { useESModules: true }]
     ]
   };
 };

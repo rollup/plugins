@@ -1,4 +1,0 @@
-{
-  "presets": [ "@babel/env" ],
-  "assumptions": { "setClassMethods": true, "constantSuper": true, "noClassCalls": true, "superIsCallableConstructor": true }
-}
