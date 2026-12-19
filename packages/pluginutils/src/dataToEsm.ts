@@ -11,6 +11,13 @@ function stringify(obj: unknown): string {
   );
 }
 
+// A plain `__proto__: value` entry in an object literal sets the prototype instead of
+// creating an own property, so the key has to be computed to keep JSON data intact.
+function propertyKey(key: string): string {
+  if (key === '__proto__') return '["__proto__"]';
+  return makeLegalIdentifier(key) === key ? key : stringify(key);
+}
+
 function serializeArray<T>(arr: T[], indent: Indent, baseIndent: string): string {
   let output = '[';
   const separator = indent ? `\n${baseIndent}${indent}` : '';
@@ -27,8 +34,7 @@ function serializeObject(obj: object, indent: Indent, baseIndent: string): strin
   const entries = Object.entries(obj);
   for (let i = 0; i < entries.length; i++) {
     const [key, value] = entries[i];
-    const stringKey = makeLegalIdentifier(key) === key ? key : stringify(key);
-    output += `${i > 0 ? ',' : ''}${separator}${stringKey}:${indent ? ' ' : ''}${serialize(
+    output += `${i > 0 ? ',' : ''}${separator}${propertyKey(key)}:${indent ? ' ' : ''}${serialize(
       value,
       indent,
       baseIndent + indent
@@ -110,7 +116,7 @@ const dataToEsm: DataToEsm = function dataToEsm(data, options = {}) {
   for (const [key, value] of Object.entries(data)) {
     if (key === makeLegalIdentifier(key)) {
       if (options.objectShorthand) defaultExportRows.push(key);
-      else defaultExportRows.push(`${key}:${_}${key}`);
+      else defaultExportRows.push(`${propertyKey(key)}:${_}${key}`);
       namedExportCode += `export ${declarationType} ${key}${_}=${_}${serialize(
         value,
         options.compact ? null : t,
