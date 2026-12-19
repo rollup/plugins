@@ -56,6 +56,12 @@ export interface RollupTypescriptPluginOptions {
    */
   cacheDir?: string;
   /**
+   * When writing a bundle, error if a generated declaration refers to a relative
+   * JSON file and neither the JSON asset nor its declaration is in the bundle.
+   * Defaults to false.
+   */
+  checkJsonDeclarationImports?: boolean;
+  /**
    * Determine which files are transpiled by Typescript (all `.ts` and
    * `.tsx` files by default).
    */

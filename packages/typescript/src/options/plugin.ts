@@ -16,6 +16,7 @@ import { getTsLibPath } from '../tslib';
 export const getPluginOptions = (options: RollupTypescriptOptions) => {
   const {
     cacheDir,
+    checkJsonDeclarationImports,
     exclude,
     include,
     filterRoot,
@@ -33,6 +34,7 @@ export const getPluginOptions = (options: RollupTypescriptOptions) => {
 
   return {
     cacheDir,
+    checkJsonDeclarationImports,
     include,
     exclude,
     filterRoot,
