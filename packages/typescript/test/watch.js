@@ -8,17 +8,15 @@ const typescript = require('..');
 
 function waitForBuild(watcher, buildNumber) {
   return new Promise((resolve, reject) => {
-    let result;
     const timer = setTimeout(() => {
       watcher.off('event', handleEvent);
       reject(new Error(`Timed out waiting for watch build ${buildNumber}`));
     }, 10000);
     function handleEvent(event) {
-      if (event.code === 'ERROR' || event.code === 'BUNDLE_END') result = event;
-      if (event.code === 'END') {
+      if (event.code === 'ERROR' || event.code === 'BUNDLE_END') {
         clearTimeout(timer);
         watcher.off('event', handleEvent);
-        resolve(result);
+        resolve(event);
       }
     }
     watcher.on('event', handleEvent);
@@ -99,7 +97,7 @@ for (const { startsWithError, dependency } of [
           const event = await nextBuild;
           expect(event.code).toBe(build.valid ? 'BUNDLE_END' : 'ERROR');
           if (build.valid) {
-            await event.result.close();
+            if (event.result.close) await event.result.close();
             const code = fs.readFileSync(output, 'utf8');
             expect(code).toContain(i === builds.length - 1 ? 'value = 42' : 'value = 1');
             previousOutput = code;
@@ -159,7 +157,7 @@ test.sequential(
     try {
       const initial = await waitForBuild(watcher, 0);
       expect(initial.code).toBe('BUNDLE_END');
-      await initial.result.close();
+      if (initial.result.close) await initial.result.close();
       const nextWarning = new Promise((resolve, reject) => {
         const timer = setTimeout(
           () => reject(new Error('Timed out waiting for a type warning')),
