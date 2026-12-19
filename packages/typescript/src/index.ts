@@ -314,6 +314,23 @@ export default function typescript(options: RollupTypescriptOptions = {}): Plugi
         const source =
           typeof asset.source === 'string' ? asset.source : Buffer.from(asset.source).toString();
         const { importedFiles } = ts.preProcessFile(source);
+        // preProcessFile skips namespace re-exports (export * as name from '...').
+        if (source.includes('*') && source.includes('export')) {
+          const file = ts.createSourceFile(asset.fileName, source, ts.ScriptTarget.Latest);
+          file.statements.forEach((statement) => {
+            if (
+              ts.isExportDeclaration(statement) &&
+              statement.exportClause &&
+              !ts.isNamedExports(statement.exportClause) &&
+              statement.moduleSpecifier &&
+              ts.isStringLiteral(statement.moduleSpecifier)
+            ) {
+              const { text, pos, end } = statement.moduleSpecifier;
+              importedFiles.push({ fileName: text, pos, end });
+            }
+          });
+        }
+
         importedFiles.forEach(({ fileName: specifier }) => {
           if (!specifier.endsWith('.json') || !/^\.\.?\//.test(specifier)) return;
 
