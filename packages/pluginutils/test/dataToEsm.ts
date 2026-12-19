@@ -155,3 +155,27 @@ test('keeps reserved-word exports unquoted even with includeArbitraryNames', () 
     'const _arbitrary0 = "a";\nconst _arbitrary1 = "b";\nexport {\n\t_arbitrary0 as switch,\n\t_arbitrary1 as "foo-bar"\n};\nexport default {\n\t"switch": "a",\n\t"foo-bar": "b"\n};\n'
   );
 });
+
+test('keeps a `__proto__` key as an own property', async () => {
+  // JSON.parse creates `__proto__` as an own data property, but a plain
+  // `__proto__: value` entry in an object literal would set the prototype instead.
+  const data = JSON.parse('{"__proto__":{"a":1},"b":{"__proto__":5}}');
+  const code = dataToEsm(data);
+  const { default: result } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+
+  expect(Object.getPrototypeOf(result)).toBe(Object.prototype);
+  expect(Object.keys(result)).toEqual(['__proto__', 'b']);
+  expect(Object.getOwnPropertyDescriptor(result, '__proto__')?.value).toEqual({ a: 1 });
+  expect(Object.keys(result.b)).toEqual(['__proto__']);
+  expect(Object.getOwnPropertyDescriptor(result.b, '__proto__')?.value).toBe(5);
+});
+
+test('keeps a `__proto__` key as an own property in compact output', () => {
+  const data = JSON.parse('{"__proto__":1}');
+  expect(dataToEsm(data, { compact: true })).toBe(
+    'export var __proto__=1;export default{["__proto__"]:__proto__};'
+  );
+  expect(dataToEsm(data, { namedExports: false, compact: true })).toBe(
+    'export default{["__proto__"]:1};'
+  );
+});
