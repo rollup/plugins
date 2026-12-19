@@ -65,6 +65,23 @@ export default {
 
 The following options are unique to `@rollup/plugin-typescript`:
 
+### `checkJsonDeclarationImports`
+
+Type: `Boolean`<br>
+Default: `false`
+
+Set this to `true` to make Rollup fail when writing a bundle whose generated declarations refer to a relative JSON module that is missing from the bundle. For example, `@rollup/plugin-json` can turn `data.json` into a JavaScript chunk while a generated `index.d.ts` still imports `./data.json`. The check accepts a JSON asset or a corresponding declaration such as `data.d.json.ts` at that path.
+
+The check covers file presence in the Rollup output and runs after the files are written. A failed check can leave output files on disk. Verify declaration compatibility by type-checking a consumer of the packaged output.
+
+To avoid the declaration's dependency on the JSON module, export its value with an explicit TypeScript type. For example, with `"module": "nodenext"`:
+
+```ts
+import rawData from './data.json' with { type: 'json' };
+
+export const data: number[] = rawData;
+```
+
 ### `exclude`
 
 Type: `String` | `Array[...String]`<br>

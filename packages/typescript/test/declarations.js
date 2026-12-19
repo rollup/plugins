@@ -1,5 +1,10 @@
-import { rollup } from 'rollup';
+import { promises as fs } from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 
+import { rollup, VERSION } from 'rollup';
+
+import json from '../../json/src';
 import typescript from '..';
 import { getCode } from '../../../util/test';
 
@@ -210,4 +215,92 @@ test.sequential('ensures outDir is set when creating declaration files (declarat
 });
 test.sequential('ensures outDir is set when creating declaration files (composite)', async () => {
   await ensureOutDirWhenCreatingDeclarationFiles('composite');
+});
+
+test.sequential.each([
+  [false, null, false],
+  [true, null, false],
+  [true, null, true],
+  [true, 'data.json', false],
+  [true, 'data.d.json.ts', false]
+])('checks generated JSON imports (%s, %s, %s)', async (enabled, assetName, namespace) => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'rollup-json-declarations-'));
+  const input = path.join(root, 'main.ts');
+  const tsconfig = path.join(root, 'tsconfig.json');
+  const outputDir = path.join(root, 'dist');
+  try {
+    const clause = namespace ? '* as data' : '{ default as data }';
+    await fs.writeFile(input, `export ${clause} from './data.json';`);
+    if (namespace) {
+      // Native JSON modules use export =, which disallows namespace re-exports.
+      await fs.writeFile(
+        path.join(root, 'json.d.ts'),
+        "declare module '*.json' { const data: number[]; export default data; }"
+      );
+    }
+    await fs.writeFile(path.join(root, 'data.json'), '[1, 2, 3]');
+    await fs.writeFile(
+      tsconfig,
+      JSON.stringify({
+        files: namespace ? ['main.ts', 'json.d.ts'] : ['main.ts'],
+        compilerOptions: {
+          rootDir: '.',
+          declarationDir: 'dist/types',
+          declaration: true,
+          resolveJsonModule: !namespace,
+          moduleResolution: 'node',
+          target: 'esnext',
+          allowSyntheticDefaultImports: true
+        }
+      })
+    );
+    // Rollup 2 originally accepted preserveModules only as an input option.
+    const rollup2 = VERSION.startsWith('2.');
+    const bundle = await rollup({
+      input,
+      ...(rollup2 && { preserveModules: true }),
+      plugins: [
+        json(),
+        typescript({ tsconfig, checkJsonDeclarationImports: enabled }),
+        {
+          name: 'copy-json',
+          generateBundle() {
+            if (assetName) {
+              this.emitFile({
+                type: 'asset',
+                fileName: `types/${assetName}`,
+                source: assetName.endsWith('.json')
+                  ? '[1, 2, 3]'
+                  : 'declare const data: number[]; export default data;'
+              });
+            }
+          }
+        }
+      ],
+      onwarn
+    });
+    try {
+      const written = bundle.write({
+        dir: outputDir,
+        format: 'es',
+        ...(!rollup2 && { preserveModules: true })
+      });
+      if (enabled && !assetName) {
+        const error = await captureThrownError(written);
+        expect(error.pluginCode).toBe('MISSING_JSON_DECLARATION_ASSET');
+        expect(error.message.replace(/^\[plugin typescript\] /, '')).toBe(
+          "Generated declaration 'types/main.d.ts' imports './data.json', but the Rollup output has no JSON asset or matching declaration."
+        );
+      } else {
+        const { output } = await written;
+        expect(output.map(({ fileName }) => fileName)).toContain('data.json.js');
+        const declaration = await fs.readFile(path.join(outputDir, 'types/main.d.ts'), 'utf8');
+        expect(declaration).toMatch(/from ['"]\.\/data\.json['"]/);
+      }
+    } finally {
+      await bundle.close?.();
+    }
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
 });
