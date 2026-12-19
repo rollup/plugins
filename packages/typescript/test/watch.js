@@ -83,7 +83,23 @@ for (const { startsWithError, dependency } of [
           files: ['main.ts']
         })
       );
+      // Rollup can emit ERROR before Chokidar has scanned the watched files.
+      // Wait for its stat of the edited file before making the first change.
+      let scanned;
+      const initialScan = new Promise((resolve) => {
+        scanned = resolve;
+      });
       const watcher = watch({
+        watch: {
+          chokidar: {
+            // Older macOS FSEvents backends register asynchronously after stat.
+            useFsEvents: false,
+            ignored(id, stats) {
+              if (stats && path.resolve(id) === edited) scanned();
+              return false;
+            }
+          }
+        },
         input,
         output: { file: output, format: 'es' },
         plugins: [typescript({ tsconfig, ...(typeOnly ? { exclude: [edited] } : {}) })]
@@ -113,6 +129,7 @@ for (const { startsWithError, dependency } of [
             }
           }
           if (i + 1 < builds.length) {
+            if (i === 0) await initialScan;
             nextBuild = waitForBuild(watcher, i + 1);
             await fs.promises.writeFile(edited, builds[i + 1].source);
           }
