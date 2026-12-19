@@ -2,10 +2,11 @@
 
 const path = require('path');
 
-const { rollup } = require('rollup');
+const { rollup, VERSION } = require('rollup');
 
 const { nodeResolve } = require('..');
 
+const [rollupMajor] = VERSION.split('.').map(Number);
 process.chdir(path.join(__dirname, 'fixtures'));
 test('populates info for main', async () => {
   const resolve = nodeResolve({
@@ -96,4 +97,28 @@ test('populates info for browser', async () => {
       resolvedEntryPoint: path.resolve(root, './browser.js')
     });
   }
+});
+test.skipIf(rollupMajor < 5)('populates info for modules imported with attributes', async () => {
+  const resolve = nodeResolve({
+    mainFields: ['main']
+  });
+  let entriesInfo;
+  await rollup({
+    input: 'import-attributes/prefer-main.js',
+    plugins: [
+      resolve,
+      {
+        transform(code, id) {
+          if (!id.match(/main-entry\.js/)) return;
+          expect(id).toContain('?attributes=');
+          entriesInfo = resolve.getPackageInfoForId(id);
+          return code;
+        }
+      }
+    ]
+  });
+  expect(entriesInfo).toMatchObject({
+    resolvedMainField: 'main',
+    resolvedEntryPoint: path.resolve('node_modules/entries/main-entry.js')
+  });
 });

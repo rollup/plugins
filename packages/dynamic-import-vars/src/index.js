@@ -15,7 +15,8 @@ function dynamicImportVariables({ include, exclude, warnOnError, errorWhenNoFile
   return {
     name: 'rollup-plugin-dynamic-import-variables',
 
-    transform(code, id) {
+    transform(code, id, transformOptions) {
+      const rawId = (transformOptions && transformOptions.rawId) || id;
       if (!filter(id)) {
         return null;
       }
@@ -50,14 +51,14 @@ function dynamicImportVariables({ include, exclude, warnOnError, errorWhenNoFile
             }
 
             // execute the glob
-            const result = fastGlob.sync(glob, { cwd: path.dirname(id) });
+            const result = fastGlob.sync(glob, { cwd: path.dirname(rawId) });
             const paths = result.map((r) =>
               r.startsWith('./') || r.startsWith('../') ? r : `./${r}`
             );
 
             if (errorWhenNoFilesFound && paths.length === 0) {
               const error = new Error(
-                `No files found in ${glob} when trying to dynamically load concatted string from ${id}`
+                `No files found in ${glob} when trying to dynamically load concatted string from ${rawId}`
               );
               if (warnOnError) {
                 this.warn(error);
@@ -110,7 +111,7 @@ ${`    default: return new Promise(function(resolve, reject) {
         return {
           code: ms.toString(),
           map: ms.generateMap({
-            file: id,
+            file: rawId,
             includeContent: true,
             hires: true
           })

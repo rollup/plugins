@@ -1,5 +1,13 @@
 # @rollup/plugin-wasm ChangeLog
 
+## v6.3.0
+
+_2026-12-04_
+
+### Features
+
+- wasm: support rollup 5 ([#2047](https://github.com/rollup/plugins/issues/2047))
+
 ## v6.2.2
 
 _2023-10-05_

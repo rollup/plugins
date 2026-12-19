@@ -37,7 +37,9 @@ export default function sucrase(opts = {}) {
       }
     },
 
-    transform(code, id) {
+    transform(code, id, transformOptions) {
+      const rawId = (transformOptions && transformOptions.rawId) || id;
+
       if (!filter(id)) return null;
 
       const result = transform(code, {
@@ -52,9 +54,9 @@ export default function sucrase(opts = {}) {
         enableLegacyBabel5ModuleInterop: opts.enableLegacyBabel5ModuleInterop,
         production: opts.production,
         disableESTransforms: opts.disableESTransforms,
-        filePath: id,
+        filePath: rawId,
         sourceMapOptions: {
-          compiledFilename: id
+          compiledFilename: rawId
         }
       });
       return {

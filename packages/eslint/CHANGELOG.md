@@ -1,5 +1,13 @@
 # @rollup/plugin-eslint ChangeLog
 
+## v9.3.0
+
+_2026-12-10_
+
+### Features
+
+- eslint: support modules imported with import attributes in Rollup 5 ([#2066](https://github.com/rollup/plugins/issues/2066))
+
 ## v9.2.0
 
 _2025-10-28_

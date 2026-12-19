@@ -1,10 +1,12 @@
-const { rollup } = require('rollup');
+const { rollup, VERSION } = require('rollup');
 
 const graphql = require('current-package');
 
 const { testBundle } = require('../../../util/test');
 
 require('source-map-support').install();
+
+const [rollupMajor] = VERSION.split('.').map(Number);
 
 process.chdir(__dirname);
 
@@ -73,3 +75,18 @@ test('should support fragment imports with brackets and parentheses in file path
   expect('doc' in module.exports).toBeTruthy();
   expect(module.exports.doc.kind).toBe('Document');
 });
+
+test.skipIf(rollupMajor < 5)(
+  'should parse graphql files imported with import attributes',
+  async () => {
+    const bundle = await rollup({
+      input: 'fixtures/basic/index-with-type.js',
+      plugins: [graphql({ include: '**/*.graphql' })]
+    });
+
+    const { module } = await testBundle(null, bundle);
+
+    expect('doc' in module.exports).toBeTruthy();
+    expect(module.exports.doc.kind).toBe('Document');
+  }
+);

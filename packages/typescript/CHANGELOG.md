@@ -1,5 +1,13 @@
 # @rollup/plugin-typescript ChangeLog
 
+## v12.4.0
+
+_2026-12-10_
+
+### Features
+
+- typescript: support modules imported with import attributes in Rollup 5 ([#2074](https://github.com/rollup/plugins/issues/2074))
+
 ## v12.3.1
 
 _2026-10-21_

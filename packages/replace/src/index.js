@@ -89,10 +89,11 @@ export default function replace(options = {}) {
       return executeReplacement(code, id);
     },
 
-    transform(code, id) {
+    transform(code, id, transformOptions) {
+      const rawId = (transformOptions && transformOptions.rawId) || id;
       if (!keys.length) return null;
       if (!filter(id)) return null;
-      return executeReplacement(code, id);
+      return executeReplacement(code, rawId);
     }
   };
 

@@ -1,5 +1,13 @@
 # @rollup/plugin-buble ChangeLog
 
+## v1.1.0
+
+_2026-12-10_
+
+### Features
+
+- buble: support modules imported with import attributes in Rollup 5 ([#2063](https://github.com/rollup/plugins/issues/2063))
+
 ## v1.0.3
 
 _2023-10-05_

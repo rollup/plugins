@@ -49,14 +49,15 @@ export default function yaml(opts = {}) {
       filter: {
         id: extensionsFilter
       },
-      handler(content, id) {
-        if (extensions.length === 0 || !extensionsFilter.test(id)) return null;
+      handler(content, id, transformOptions) {
+        const rawId = (transformOptions && transformOptions.rawId) || id;
+        if (extensions.length === 0 || !extensionsFilter.test(rawId)) return null;
         if (!filter(id)) return null;
 
         let data = loadMethod(content);
 
         if (typeof options.transform === 'function') {
-          const result = options.transform(data, id);
+          const result = options.transform(data, rawId);
           // eslint-disable-next-line no-undefined
           if (result !== undefined) {
             data = result;

@@ -1,5 +1,13 @@
 # @rollup/plugin-image ChangeLog
 
+## v3.1.0
+
+_2026-12-04_
+
+### Features
+
+- image: support images imported with import attributes in Rollup 5 ([#2052](https://github.com/rollup/plugins/issues/2052))
+
 ## v3.0.3
 
 _2023-10-05_

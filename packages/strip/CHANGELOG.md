@@ -1,5 +1,13 @@
 # @rollup/plugin-strip ChangeLog
 
+## v3.1.0
+
+_2026-12-10_
+
+### Features
+
+- strip: support modules imported with import attributes in Rollup 5 ([#2071](https://github.com/rollup/plugins/issues/2071))
+
 ## v3.0.4
 
 _2023-10-15_

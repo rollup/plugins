@@ -1,0 +1,8 @@
+{
+  "imports": {
+    "#dep": {
+      "import": "./imported-import.js",
+      "require": "./imported-require.js"
+    }
+  }
+}

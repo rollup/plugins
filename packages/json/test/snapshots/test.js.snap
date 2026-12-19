@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`generates correct code with compact=true 1`] = `"export var validKey=true;export var nested={subKey:"ok"};export var array=[1,"2"];export default{validKey:validKey,"invalid-key":1,nested:nested,array:array,"function":"not used","null":null};"`;
+exports[`generates correct code with compact=true 1`] = `"export var validKey=true;export var nested={subKey:"ok"};export var array=[1,"2"];var _arbitrary0="not used";var _arbitrary1=null;export{_arbitrary0 as function,_arbitrary1 as null};export default{validKey:validKey,"invalid-key":1,nested:nested,array:array,"function":"not used","null":null};"`;
 
 exports[`generates correct code with namedExports=false 1`] = `
 "export default {
@@ -27,6 +27,12 @@ export const array = [
 	1,
 	"2"
 ];
+const _arbitrary0 = "not used";
+const _arbitrary1 = null;
+export {
+	_arbitrary0 as function,
+	_arbitrary1 as null
+};
 export default {
 	validKey: validKey,
 	"invalid-key": 1,
@@ -47,6 +53,12 @@ export var array = [
 	1,
 	"2"
 ];
+var _arbitrary0 = "not used";
+var _arbitrary1 = null;
+export {
+	_arbitrary0 as function,
+	_arbitrary1 as null
+};
 export default {
 	validKey: validKey,
 	"invalid-key": 1,
@@ -67,6 +79,12 @@ export var array = [
   1,
   "2"
 ];
+var _arbitrary0 = "not used";
+var _arbitrary1 = null;
+export {
+  _arbitrary0 as function,
+  _arbitrary1 as null
+};
 export default {
   validKey: validKey,
   "invalid-key": 1,

@@ -1,5 +1,13 @@
 # @rollup/plugin-html ChangeLog
 
+## v2.1.0
+
+_2026-12-04_
+
+### Features
+
+- html: support rollup 5 ([#2038](https://github.com/rollup/plugins/issues/2038))
+
 ## v2.0.0
 
 _2025-01-23_

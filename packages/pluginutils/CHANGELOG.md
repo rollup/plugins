@@ -1,5 +1,21 @@
 # @rollup/pluginutils ChangeLog
 
+## v5.6.1
+
+_2026-12-10_
+
+### Updates
+
+- commonjs,pluginutils: upgrade `picomatch` to v4.0.4 ([#1989](https://github.com/rollup/plugins/issues/1989))
+
+## v5.6.0
+
+_2026-12-03_
+
+### Features
+
+- pluginutils: strip import attributes in createFilter and add stripAttributes ([#2062](https://github.com/rollup/plugins/issues/2062))
+
 ## v5.5.1
 
 _2026-10-21_

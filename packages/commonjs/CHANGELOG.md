@@ -1,5 +1,29 @@
 # @rollup/plugin-commonjs ChangeLog
 
+## v29.1.2
+
+_2026-12-14_
+
+### Bugfixes
+
+- commonjs: preserve resolved import attributes for static requires ([#2080](https://github.com/rollup/plugins/issues/2080))
+
+## v29.1.1
+
+_2026-12-10_
+
+### Updates
+
+- commonjs,pluginutils: upgrade `picomatch` to v4.0.4 ([#1989](https://github.com/rollup/plugins/issues/1989))
+
+## v29.1.0
+
+_2026-12-04_
+
+### Features
+
+- commonjs: support Rollup 5 and import attributes ([#2057](https://github.com/rollup/plugins/issues/2057))
+
 ## v29.0.3
 
 _2026-05-29_

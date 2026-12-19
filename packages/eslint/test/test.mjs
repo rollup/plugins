@@ -8,9 +8,11 @@ import eslint9 from 'eslint9';
 import esmock from 'esmock';
 import { test, expect } from 'vitest';
 import nodeResolve from '@rollup/plugin-node-resolve';
-import { rollup } from 'rollup';
+import { rollup, VERSION } from 'rollup';
 
 import eslint from 'current-package';
+
+const [rollupMajor] = VERSION.split('.').map(Number);
 
 test('should lint files', async () => {
   let count = 0;
@@ -224,6 +226,28 @@ test('works with flat config', async () => {
 
   expect(count).toBe(1);
 }, 15_000);
+
+test.skipIf(rollupMajor < 5)('lints files that are imported with attributes', async () => {
+  let result;
+  await rollup({
+    input: './test/fixtures/import-attributes/entry.js',
+    plugins: [
+      eslint({
+        include: '**/target.js',
+        formatter: (results) => {
+          // eslint-disable-next-line prefer-destructuring
+          result = results[0];
+        }
+      })
+    ]
+  });
+
+  expect(result.filePath).toBe(
+    path.join(process.cwd(), 'test/fixtures/import-attributes/target.js')
+  );
+  expect(result.messages).toHaveLength(1);
+  expect(result.messages[0].message).toBe('Unexpected alert.');
+});
 
 test('works with ESLint v9', async () => {
   // Load the plugin with an override to route 'eslint' imports to ESLint v9

@@ -1,5 +1,21 @@
 # @rollup/plugin-babel ChangeLog
 
+## v7.2.1
+
+_2026-12-10_
+
+### Bugfixes
+
+- babel: support modules imported with attributes in Rollup 5 ([#2075](https://github.com/rollup/plugins/issues/2075))
+
+## v7.2.0
+
+_2026-11-28_
+
+### Features
+
+- babel: support rollup 5 ([#2039](https://github.com/rollup/plugins/issues/2039))
+
 ## v7.1.0
 
 _2026-05-29_

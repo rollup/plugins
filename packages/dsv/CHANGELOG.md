@@ -1,5 +1,13 @@
 # @rollup/plugin-dsv ChangeLog
 
+## v4.1.0
+
+_2026-12-04_
+
+### Features
+
+- dsv: support dsv files imported with import attributes in Rollup 5 ([#2050](https://github.com/rollup/plugins/issues/2050))
+
 ## v4.0.0
 
 _2026-05-29_

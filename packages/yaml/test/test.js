@@ -8,6 +8,8 @@ const yaml = require('..');
 
 const spec = require('./fixtures/spec.json');
 
+const [rollupMajor] = rollup.VERSION.split('.').map(Number);
+
 require('source-map-support').install();
 
 process.chdir(__dirname);
@@ -263,4 +265,23 @@ test('does not process non-custom extensions', async () => {
   const output = plugin.transform.handler(content, id);
 
   expect(output).toBeNull();
+});
+
+test.skipIf(rollupMajor < 5)('handles yaml files imported with import attributes', async () => {
+  let transformedFilePath;
+  const bundle = await rollup.rollup({
+    input: 'fixtures/basic/main-with-type.js',
+    plugins: [
+      yaml({
+        include: '**/*.yaml',
+        exclude: /attributes/,
+        transform(data, filePath) {
+          transformedFilePath = filePath;
+        }
+      })
+    ]
+  });
+  const { error } = await testBundle(null, bundle);
+  expect(error).toBeUndefined();
+  expect(transformedFilePath).toMatch(/config\.yaml$/);
 });

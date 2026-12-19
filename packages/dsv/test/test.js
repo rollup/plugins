@@ -1,4 +1,8 @@
-const { rollup } = require('rollup');
+const { resolve } = require('path');
+
+const { rollup, VERSION } = require('rollup');
+
+const [rollupMajor] = VERSION.split('.').map(Number);
 
 const dsv = require('..');
 
@@ -77,4 +81,22 @@ test('uses a custom processor with id', async () => {
     ]
   });
   return testBundle(bundle);
+});
+
+test.skipIf(rollupMajor < 5)('converts csv files imported with import attributes', async () => {
+  let processedId;
+  const bundle = await rollup({
+    input: 'fixtures/basic-csv/main-with-type.js',
+    plugins: [
+      dsv({
+        include: '**/*.csv',
+        exclude: /attributes/,
+        processRow(row, rowId) {
+          processedId = rowId;
+        }
+      })
+    ]
+  });
+  await testBundle(bundle);
+  expect(processedId).toBe(resolve('fixtures/basic-csv/fruit.csv'));
 });

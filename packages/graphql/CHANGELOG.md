@@ -1,5 +1,13 @@
 # @rollup/plugin-graphql ChangeLog
 
+## v3.1.0
+
+_2026-12-04_
+
+### Features
+
+- graphql: support graphql files imported with import attributes in Rollup 5 ([#2055](https://github.com/rollup/plugins/issues/2055))
+
 ## v3.0.0
 
 _2026-05-29_

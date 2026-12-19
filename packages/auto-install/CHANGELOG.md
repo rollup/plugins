@@ -1,5 +1,13 @@
 # @rollup/plugin-auto-install ChangeLog
 
+## v3.1.0
+
+_2026-12-04_
+
+### Features
+
+- alias,auto-install,beep,esm-shim,multi-entry,run,terser: support rollup 5 ([#2037](https://github.com/rollup/plugins/issues/2037))
+
 ## v3.0.5
 
 _2023-10-05_

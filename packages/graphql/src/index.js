@@ -15,9 +15,10 @@ export default function graphql({ include, exclude } = {}) {
       filter: {
         id: filterExt
       },
-      handler(source, id) {
+      handler(source, id, transformOptions) {
+        const rawId = (transformOptions && transformOptions.rawId) || id;
         if (!filter(id)) return null;
-        if (!filterExt.test(id)) return null;
+        if (!filterExt.test(rawId)) return null;
 
         // XXX: this.cachable() in graphql-tag/loader
         const code = toESModules(

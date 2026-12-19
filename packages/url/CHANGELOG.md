@@ -1,5 +1,13 @@
 # @rollup/plugin-url ChangeLog
 
+## v8.1.0
+
+_2026-12-04_
+
+### Features
+
+- url: support files imported with import attributes in Rollup 5 ([#2056](https://github.com/rollup/plugins/issues/2056))
+
 ## v8.0.2
 
 _2023-10-05_

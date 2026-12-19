@@ -1,5 +1,13 @@
 # @rollup/plugin-node-resolve ChangeLog
 
+## v16.1.0
+
+_2026-12-10_
+
+### Features
+
+- node-resolve: support modules imported with import attributes in Rollup 5 ([#2069](https://github.com/rollup/plugins/issues/2069))
+
 ## v16.0.3
 
 _2025-10-13_

@@ -1,6 +1,8 @@
 const path = require('path');
 
-const { rollup } = require('rollup');
+const { rollup, VERSION } = require('rollup');
+
+const [rollupMajor] = VERSION.split('.').map(Number);
 
 // eslint-disable-next-line import/no-unresolved, import/extensions
 const alias = require('@rollup/plugin-alias');
@@ -12,6 +14,8 @@ const sucrase = require('..');
 require('source-map-support').install();
 
 process.chdir(__dirname);
+
+const ATTRIBUTE_ID = 'target.js?attributes=%7B%22type%22%3A%22javascript%22%7D';
 
 function getBundle(input, sucraseOptions, rollupOptions) {
   return rollup({
@@ -140,4 +144,40 @@ test('injectCreateRequireForImportRequire emits createRequire', async () => {
   const { output } = await bundle.generate({ format: 'es' });
   const [{ code }] = output;
   expect(code).toMatch(/createRequire/);
+});
+
+test('uses rawId from transform options', () => {
+  const plugin = sucrase({ include: '**/target.js', transforms: ['typescript'] });
+  const result = plugin.transform('export const value: number = 1;', ATTRIBUTE_ID, {
+    rawId: 'target.js'
+  });
+  expect(result.code).toBe('export const value = 1;');
+  expect(result.map.file).toBe('target.js');
+  expect(result.map.sources).toEqual(['target.js']);
+});
+
+test('reports transform errors with the rawId', () => {
+  const plugin = sucrase({ transforms: ['typescript'] });
+  expect(() =>
+    plugin.transform('export const value: number = ;', ATTRIBUTE_ID, { rawId: 'target.js' })
+  ).toThrow('Error transforming target.js: ');
+});
+
+test.skipIf(rollupMajor < 5)('transforms modules imported with import attributes', async () => {
+  const bundle = await getBundle('fixtures/import-attributes/entry.js', {
+    include: '**/target.js',
+    transforms: ['typescript']
+  });
+  const { output } = await bundle.generate({ format: 'cjs', exports: 'auto' });
+  const [{ code }] = output;
+  expect(code).toContain('const multiply = (a, b) => a * b;');
+  expect(code).not.toContain(': number');
+});
+
+test('falls back to id without transform options', () => {
+  const plugin = sucrase({ include: '**/target.js', transforms: ['typescript'] });
+  expect(plugin.transform('export const value: number = 1;', 'other.js')).toBeNull();
+  expect(plugin.transform('export const value: number = 1;', 'target.js').code).toBe(
+    'export const value = 1;'
+  );
 });

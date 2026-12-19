@@ -1,5 +1,13 @@
 # @rollup/plugin-dynamic-import-vars ChangeLog
 
+## v2.2.0
+
+_2026-12-10_
+
+### Features
+
+- dynamic-import-vars: support modules imported with import attributes in Rollup 5 ([#2065](https://github.com/rollup/plugins/issues/2065))
+
 ## v2.1.5
 
 _2024-10-21_

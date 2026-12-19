@@ -84,11 +84,12 @@ export default function inject(options) {
   return {
     name: 'inject',
 
-    transform(code, id) {
+    transform(code, id, transformOptions) {
+      const rawId = (transformOptions && transformOptions.rawId) || id;
       if (!filter(id)) return null;
       if (code.search(firstpass) === -1) return null;
 
-      if (sep !== '/') id = id.split(sep).join('/'); // eslint-disable-line no-param-reassign
+      const posixRawId = sep === '/' ? rawId : rawId.split(sep).join('/');
 
       let ast = null;
       try {
@@ -96,7 +97,7 @@ export default function inject(options) {
       } catch (err) {
         this.warn({
           code: 'PARSE_ERROR',
-          message: `@rollup/plugin-inject: failed to parse ${id}. Consider restricting the plugin to particular files via options.include`
+          message: `@rollup/plugin-inject: failed to parse ${posixRawId}. Consider restricting the plugin to particular files via options.include`
         });
       }
       if (!ast) {
@@ -125,7 +126,7 @@ export default function inject(options) {
           if (typeof mod === 'string') mod = [mod, 'default'];
 
           // prevent module from importing itself
-          if (mod[0] === id) return false;
+          if (mod[0] === posixRawId) return false;
 
           const hash = `${keypath}:${mod[0]}:${mod[1]}`;
 

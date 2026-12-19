@@ -9,6 +9,7 @@ import {
   MODULE_SUFFIX,
   wrapId
 } from './helpers';
+import { getImportSource } from './utils';
 
 export function isRequireExpression(node, scope) {
   if (!node) return false;
@@ -165,7 +166,13 @@ function processRequireExpressions(
   magicString
 ) {
   const generateRequireName = getGenerateRequireName();
-  for (const { source, id: resolvedId, isCommonJS, wrappedModuleSideEffects } of requireTargets) {
+  for (const {
+    source,
+    id: resolvedId,
+    attributes,
+    isCommonJS,
+    wrappedModuleSideEffects
+  } of requireTargets) {
     const requires = requiresBySource[source];
     const name = generateRequireName(requires);
     let usesRequired = false;
@@ -198,10 +205,11 @@ function processRequireExpressions(
       }
     }
     if (needsImport) {
+      const importSource = getImportSource(resolvedId, attributes);
       if (isCommonJS === IS_WRAPPED_COMMONJS) {
-        imports.push(`import { __require as ${name} } from ${JSON.stringify(resolvedId)}`);
+        imports.push(`import { __require as ${name} } from ${importSource}`);
       } else {
-        imports.push(`import ${usesRequired ? `${name} from ` : ''}${JSON.stringify(resolvedId)}`);
+        imports.push(`import ${usesRequired ? `${name} from ` : ''}${importSource}`);
       }
     }
   }

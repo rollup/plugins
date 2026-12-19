@@ -6,19 +6,23 @@ const acorn = require('acorn');
 
 const inject = require('..');
 
+const context = {
+  parse: (code) =>
+    acorn.parse(code, {
+      sourceType: 'module',
+      ecmaVersion: 9
+    })
+};
+
+const readFixture = (fixture) =>
+  fs.readFileSync(path.resolve(`test/fixtures/${fixture}/input.js`), 'utf-8');
+
 const transform = (fixture, options) => {
-  const filename = path.resolve(`test/fixtures/${fixture}/input.js`);
-  const input = fs.readFileSync(filename, 'utf-8');
+  const input = readFixture(fixture);
   const output = inject(options).transform.call(
-    {
-      parse: (code) =>
-        acorn.parse(code, {
-          sourceType: 'module',
-          ecmaVersion: 9
-        })
-    },
+    context,
     input,
-    filename
+    path.resolve(`test/fixtures/${fixture}/input.js`)
   );
 
   return output ? output.code : input;
@@ -103,4 +107,38 @@ test('transpiles non-JS files but handles failures to parse', () => {
 
 test('ignores check isReference is false', () => {
   compare('is-reference', { bar: 'path' });
+});
+
+test('reports parse errors with the raw id', () => {
+  const filename = path.resolve('test/fixtures/basic/input.js');
+  const posixFilename = filename.split(path.sep).join('/');
+  const warnings = [];
+  const output = inject({ $: 'jquery' }).transform.call(
+    {
+      parse: context.parse,
+      warn: (warning) => warnings.push(warning)
+    },
+    'const $ = ;',
+    `${filename}?attributes=${encodeURIComponent('{"type":"json"}')}`,
+    { rawId: filename }
+  );
+
+  expect(output).toBeNull();
+  expect(warnings).toHaveLength(1);
+  expect(warnings[0].code).toBe('PARSE_ERROR');
+  expect(warnings[0].message).toBe(
+    `@rollup/plugin-inject: failed to parse ${posixFilename}. Consider restricting the plugin to particular files via options.include`
+  );
+});
+
+test('does not inject a module into itself when the id has import attributes', () => {
+  const id = 'process/browser.js';
+  const output = inject({ process: id }).transform.call(
+    context,
+    'export default process;',
+    `${id}?attributes=${encodeURIComponent('{"type":"json"}')}`,
+    { rawId: id }
+  );
+
+  expect(output.code).toBe('export default process;');
 });

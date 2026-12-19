@@ -1,6 +1,10 @@
 const path = require('path');
 const assert = require('assert');
 
+const { VERSION } = require('rollup');
+
+const [rollupMajor] = VERSION.split('.').map(Number);
+
 const ID_MAIN = path.join(__dirname, 'main.js');
 
 const getLastPathFragment = (pathString) => pathString && pathString.split(/[\\/]/).slice(-1)[0];
@@ -20,13 +24,23 @@ module.exports = {
           });
         },
         buildEnd() {
+          const resolveIdOptions = (custom) => ({
+            attributes: rollupMajor < 4 ? undefined : {},
+            custom,
+            isEntry: true
+          });
+
           assert.deepStrictEqual(resolveIdArgs, [
-            ['other.js', 'main.js', { attributes: {}, custom: { test: 42 }, isEntry: true }],
-            ['main.js', void 0, { attributes: {}, custom: {}, isEntry: true }]
+            ['other.js', 'main.js', resolveIdOptions({ test: 42 })],
+            ['main.js', void 0, resolveIdOptions({})]
           ]);
         },
-        resolveId(source, importer, options) {
-          resolveIdArgs.push([getLastPathFragment(source), getLastPathFragment(importer), options]);
+        resolveId(source, importer, { attributes, custom, isEntry }) {
+          resolveIdArgs.push([
+            getLastPathFragment(source),
+            getLastPathFragment(importer),
+            { attributes, custom, isEntry }
+          ]);
         }
       }
     ]

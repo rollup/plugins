@@ -6,6 +6,7 @@ import type { CreateFilter } from '../types';
 
 import ensureArray from './utils/ensureArray';
 import normalizePath from './normalizePath';
+import { stripAttributes } from './stripAttributes';
 
 function getMatcherString(id: string, resolutionBase: string | false | null | undefined) {
   if (resolutionBase === false || isAbsolute(id) || id.startsWith('**')) {
@@ -25,6 +26,7 @@ function getMatcherString(id: string, resolutionBase: string | false | null | un
 
 const createFilter: CreateFilter = function createFilter(include?, exclude?, options?) {
   const resolutionBase = options && options.resolve;
+  const allowAttributes = !options || options.allowAttributes !== false;
 
   const getMatcher = (id: string | RegExp) => {
     if (id instanceof RegExp) {
@@ -64,7 +66,7 @@ const createFilter: CreateFilter = function createFilter(include?, exclude?, opt
     if (typeof id !== 'string') return false;
     if (id.includes('\0')) return false;
 
-    const pathId = normalizePath(id);
+    const pathId = normalizePath(allowAttributes ? stripAttributes(id) : id);
 
     for (let i = 0; i < excludeMatchers.length; ++i) {
       const matcher = excludeMatchers[i];

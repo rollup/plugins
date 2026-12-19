@@ -6,6 +6,13 @@ import { merge } from 'smob';
 
 import type { Options } from './type';
 
+// Rollup 3 passes no transform options, Rollup 4 passes ssr/attributes and Rollup 5 passes rawId/attributes.
+interface TransformHookOptions {
+  rawId?: string;
+  ssr?: boolean;
+  attributes?: Record<string, string>;
+}
+
 export function swc(input: Options = {}): Plugin {
   const filter = createFilter(input.include, input.exclude);
 
@@ -32,13 +39,15 @@ export function swc(input: Options = {}): Plugin {
 
   return {
     name: 'swc',
-    transform(code, id) {
+    transform(code, id, transformOptions?: TransformHookOptions) {
+      const rawId = (transformOptions && transformOptions.rawId) || id;
+
       if (!filter(id)) return null;
 
       return transform(code, {
         ...swcOptions,
         sourceMaps: true,
-        filename: id
+        filename: rawId
       });
     }
   };

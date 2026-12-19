@@ -1,5 +1,24 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`attributes 1`] = `
+{
+  "batman": "true",
+}
+`;
+
+exports[`attributes 2`] = `
+"'use strict';
+
+const batman = "true";
+var batman$1 = {
+  batman: batman
+};
+
+expect(batman$1.batman).toBeTruthy();
+expect(batman$1).toMatchSnapshot();
+"
+`;
+
 exports[`bad json 1`] = `
 {
   "code": "PLUGIN_ERROR",

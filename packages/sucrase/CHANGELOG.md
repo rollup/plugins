@@ -1,5 +1,13 @@
 # @rollup/plugin-sucrase ChangeLog
 
+## v5.2.0
+
+_2026-12-10_
+
+### Features
+
+- sucrase: support modules imported with import attributes in Rollup 5 ([#2072](https://github.com/rollup/plugins/issues/2072))
+
 ## v5.1.0
 
 _2026-03-05_
