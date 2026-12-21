@@ -66,6 +66,16 @@ test.sequential('inline text files', async () => {
     limit: 10 * 1024
   });
 });
+test.sequential('inline svg files with single quotes', async () => {
+  const bundle = await rollup({
+    input: 'fixtures/svg-single-quotes.js',
+    plugins: [url({ emitFiles: false, limit: 10 * 1024 })]
+  });
+  const { output } = await bundle.generate({ format: 'es' });
+  const [, payload] = output[0].code.match(/"data:image\/svg\+xml,([^"]*)"/);
+  expect(payload).not.toContain("'");
+  expect(decodeURIComponent(payload)).toBe(readFileSync('fixtures/svg-single-quotes.svg', 'utf-8'));
+});
 test.sequential('inline "large" files', async () => {
   await run('svg', {
     limit: 10

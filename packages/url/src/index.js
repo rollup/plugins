@@ -113,11 +113,10 @@ function encodeSVG(buffer) {
         .replace(/\t/gim, ' ')
         // strip comments
         .replace(/<!--(.*(?=-->))-->/gim, '')
-        // replace
-        .replace(/'/gim, '\\i')
     )
-      // encode brackets
+      // encode brackets and single quotes
       .replace(/\(/g, '%28')
       .replace(/\)/g, '%29')
+      .replace(/'/g, '%27')
   );
 }
