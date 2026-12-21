@@ -717,6 +717,26 @@ test('works in parallel with specified worker count', async () => {
   expect(code.includes('var answer = 42')).toBe(true);
 });
 
+test('watches the Babel config files', async () => {
+  const configFile = nodePath.resolve(DIRNAME, 'fixtures/config-file/config.json');
+  const bundle = await rollup({
+    input: `${FIXTURES}config-file/main.js`,
+    plugins: [babelPlugin({ babelHelpers: 'bundled', configFile })]
+  });
+
+  expect(bundle.watchFiles).toContain(configFile);
+});
+
+test('watches the Babel config files in parallel', async () => {
+  const configFile = nodePath.resolve(DIRNAME, 'fixtures/config-file/config.json');
+  const bundle = await rollup({
+    input: `${FIXTURES}config-file/main.js`,
+    plugins: [babelPlugin({ babelHelpers: 'bundled', configFile, parallel: true })]
+  });
+
+  expect(bundle.watchFiles).toContain(configFile);
+});
+
 test('throws when parallel option is not a positive integer', () => {
   expect(() => babelPlugin({ babelHelpers: 'bundled', parallel: 0 })).toThrow(
     /must be true or a positive integer/

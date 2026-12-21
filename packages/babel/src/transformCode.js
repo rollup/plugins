@@ -12,7 +12,8 @@ export default async function transformCode({
   customOptions,
   error,
   skipPreflightCheck,
-  babelHelpers
+  babelHelpers,
+  addWatchFile
 }) {
   // loadPartialConfigAsync has become available in @babel/core@7.8.0
   const config = await (babel.loadPartialConfigAsync || babel.loadPartialConfig)(babelOptions);
@@ -20,6 +21,13 @@ export default async function transformCode({
   // file is ignored by babel
   if (!config) {
     return null;
+  }
+
+  // Transform the file again when a Babel config file that applies to it changes
+  if (addWatchFile && config.files) {
+    for (const file of config.files) {
+      addWatchFile(file);
+    }
   }
 
   let transformOptions = !overrides?.config
