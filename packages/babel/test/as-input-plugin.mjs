@@ -734,8 +734,30 @@ test('watches the Babel config files in parallel', async () => {
     plugins: [babelPlugin({ babelHelpers: 'bundled', configFile, parallel: true })]
   });
 
-  expect(bundle.watchFiles).toContain(configFile);
+  try {
+    expect(bundle.watchFiles).toContain(configFile);
+  } finally {
+    await bundle.close();
+  }
 });
+
+test.each([false, true])(
+  'watches the Babel ignore file of an ignored module (parallel: %s)',
+  async (parallel) => {
+    const cwd = nodePath.resolve(DIRNAME, 'fixtures/babelignore');
+    const bundle = await rollup({
+      input: nodePath.join(cwd, 'main.js'),
+      plugins: [babelPlugin({ babelHelpers: 'bundled', cwd, parallel })]
+    });
+
+    try {
+      expect(bundle.watchFiles).toContain(nodePath.join(cwd, '.babelignore'));
+      expect(await getCode(bundle)).toContain('const answer = 42');
+    } finally {
+      await bundle.close();
+    }
+  }
+);
 
 test('throws when parallel option is not a positive integer', () => {
   expect(() => babelPlugin({ babelHelpers: 'bundled', parallel: 0 })).toThrow(

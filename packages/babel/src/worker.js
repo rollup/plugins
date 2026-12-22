@@ -12,7 +12,7 @@ async function transform({ watchConfigFiles, ...opts }) {
     addWatchFile: watchConfigFiles ? (file) => watchFiles.push(file) : null
   });
 
-  return result && watchConfigFiles ? { ...result, watchFiles } : result;
+  return { result, watchFiles };
 }
 
 workerpool.worker({

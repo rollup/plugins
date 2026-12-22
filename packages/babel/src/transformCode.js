@@ -5,6 +5,10 @@ import preflightCheck from './preflightCheck.js';
 import { BUNDLED } from './constants.js';
 import { addBabelPlugin } from './utils.js';
 
+// showIgnoredFiles has become available in @babel/core@7.12.0
+const [major, minor] = babel.version.split('.').map(Number);
+const canShowIgnoredFiles = major > 7 || (major === 7 && minor >= 12);
+
 export default async function transformCode({
   inputCode,
   babelOptions,
@@ -16,18 +20,20 @@ export default async function transformCode({
   addWatchFile
 }) {
   // loadPartialConfigAsync has become available in @babel/core@7.8.0
-  const config = await (babel.loadPartialConfigAsync || babel.loadPartialConfig)(babelOptions);
-
-  // file is ignored by babel
-  if (!config) {
-    return null;
-  }
+  const config = await (babel.loadPartialConfigAsync || babel.loadPartialConfig)(
+    addWatchFile && canShowIgnoredFiles ? { ...babelOptions, showIgnoredFiles: true } : babelOptions
+  );
 
   // Transform the file again when a Babel config file that applies to it changes
-  if (addWatchFile && config.files) {
+  if (addWatchFile && config?.files) {
     for (const file of config.files) {
       addWatchFile(file);
     }
+  }
+
+  // file is ignored by babel
+  if (!config || config.fileHandling === 'ignored') {
+    return null;
   }
 
   let transformOptions = !overrides?.config

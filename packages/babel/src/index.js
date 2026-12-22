@@ -163,16 +163,11 @@ function transformWithWorkerPool(workerPool, context, transformOpts, babelOption
 
   return workerPool
     .exec('transform', [transformOpts])
-    .then((result) => {
-      if (!result || !result.watchFiles) {
-        return result;
-      }
-
-      const { watchFiles, ...transformResult } = result;
+    .then(({ result, watchFiles }) => {
       for (const file of watchFiles) {
         context.addWatchFile(file);
       }
-      return transformResult;
+      return result;
     })
     .catch((err) => context.error(err.message));
 }
