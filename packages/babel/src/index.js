@@ -196,29 +196,22 @@ function createBabelInputPluginFactory(customCallback = returnObject) {
       typeof customFilter === 'function' ? customFilter : createFilter(include, exclude);
     const filter = (id, code) => extensionRegExp.test(id) && userDefinedFilter(id, code);
 
-    const helpersFilter = { id: new RegExp(`^${escapeRegExpCharacters(HELPERS)}$`) };
-
     return {
       name: 'babel',
 
-      resolveId: {
-        filter: helpersFilter,
-        handler(id) {
-          if (id !== HELPERS) {
-            return null;
-          }
-          return id;
+      // The helpers are a virtual module, which `id` filters never match since Rollup 5
+      resolveId(id) {
+        if (id !== HELPERS) {
+          return null;
         }
+        return id;
       },
 
-      load: {
-        filter: helpersFilter,
-        handler(id) {
-          if (id !== HELPERS) {
-            return null;
-          }
-          return babel.buildExternalHelpers(null, 'module');
+      load(id) {
+        if (id !== HELPERS) {
+          return null;
         }
+        return babel.buildExternalHelpers(null, 'module');
       },
 
       transform: {

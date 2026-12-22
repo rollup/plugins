@@ -85,6 +85,11 @@ test('adds helpers in loose mode', async () => {
   const code = await generate('class-loose/main.js');
   expect(code.includes('function _inherits')).toBe(true);
 });
+test('does not use hook filters for the virtual helpers module as rollup 5 ignores them', () => {
+  const { resolveId, load } = babelPlugin({ babelHelpers: 'bundled' });
+  expect(resolveId.filter).toBeUndefined();
+  expect(load.filter).toBeUndefined();
+});
 test('does not babelify excluded code', async () => {
   const code = await generate('exclusions/main.js', {
     exclude: '**/foo.js'
