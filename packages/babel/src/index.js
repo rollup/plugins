@@ -161,7 +161,15 @@ function transformWithWorkerPool(workerPool, context, transformOpts, babelOption
     );
   }
 
-  return workerPool.exec('transform', [transformOpts]).catch((err) => context.error(err.message));
+  return workerPool
+    .exec('transform', [transformOpts])
+    .then(({ result, watchFiles }) => {
+      for (const file of watchFiles) {
+        context.addWatchFile(file);
+      }
+      return result;
+    })
+    .catch((err) => context.error(err.message));
 }
 
 function createBabelInputPluginFactory(customCallback = returnObject) {
@@ -240,7 +248,8 @@ function createBabelInputPluginFactory(customCallback = returnObject) {
                 inputCode: code,
                 babelOptions: resolvedBabelOptions,
                 skipPreflightCheck,
-                babelHelpers
+                babelHelpers,
+                watchConfigFiles: Boolean(this.addWatchFile)
               },
               resolvedBabelOptions
             );
@@ -256,7 +265,8 @@ function createBabelInputPluginFactory(customCallback = returnObject) {
             customOptions,
             error: this.error.bind(this),
             skipPreflightCheck,
-            babelHelpers
+            babelHelpers,
+            addWatchFile: this.addWatchFile?.bind(this)
           });
         }
       },

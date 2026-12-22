@@ -717,6 +717,48 @@ test('works in parallel with specified worker count', async () => {
   expect(code.includes('var answer = 42')).toBe(true);
 });
 
+test('watches the Babel config files', async () => {
+  const configFile = nodePath.resolve(DIRNAME, 'fixtures/config-file/config.json');
+  const bundle = await rollup({
+    input: `${FIXTURES}config-file/main.js`,
+    plugins: [babelPlugin({ babelHelpers: 'bundled', configFile })]
+  });
+
+  expect(bundle.watchFiles).toContain(configFile);
+});
+
+test('watches the Babel config files in parallel', async () => {
+  const configFile = nodePath.resolve(DIRNAME, 'fixtures/config-file/config.json');
+  const bundle = await rollup({
+    input: `${FIXTURES}config-file/main.js`,
+    plugins: [babelPlugin({ babelHelpers: 'bundled', configFile, parallel: true })]
+  });
+
+  try {
+    expect(bundle.watchFiles).toContain(configFile);
+  } finally {
+    await bundle.close();
+  }
+});
+
+test.each([false, true])(
+  'watches the Babel ignore file of an ignored module (parallel: %s)',
+  async (parallel) => {
+    const cwd = nodePath.resolve(DIRNAME, 'fixtures/babelignore');
+    const bundle = await rollup({
+      input: nodePath.join(cwd, 'main.js'),
+      plugins: [babelPlugin({ babelHelpers: 'bundled', cwd, parallel })]
+    });
+
+    try {
+      expect(bundle.watchFiles).toContain(nodePath.join(cwd, '.babelignore'));
+      expect(await getCode(bundle)).toContain('const answer = 42');
+    } finally {
+      await bundle.close();
+    }
+  }
+);
+
 test('throws when parallel option is not a positive integer', () => {
   expect(() => babelPlugin({ babelHelpers: 'bundled', parallel: 0 })).toThrow(
     /must be true or a positive integer/
