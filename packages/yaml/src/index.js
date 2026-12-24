@@ -65,9 +65,12 @@ export default function yaml(opts = {}) {
         }
 
         const keys = Object.keys(data).filter((key) => key === makeLegalIdentifier(key));
-        const code = `var data = ${serialize(data)};\n\n`;
-        const exports = ['export default data;']
-          .concat(keys.map((key) => `export var ${key} = data.${key};`))
+        let name = 'data';
+        while (keys.includes(name)) name = `_${name}`;
+
+        const code = `var ${name} = ${serialize(data)};\n\n`;
+        const exports = [`export default ${name};`]
+          .concat(keys.map((key) => `export var ${key} = ${name}.${key};`))
           .join('\n');
 
         return {
