@@ -4,7 +4,7 @@ import MagicString from 'magic-string';
 import { createFilter } from '@rollup/pluginutils';
 
 const whitespace = /\s/;
-const whitespaceInLine = /[^\S\r\n]/;
+const whitespaceInLine = /[^\S\r\n\u2028\u2029]/;
 
 function getName(node) {
   if (node.type === 'Identifier') return node.name;
@@ -77,7 +77,7 @@ export default function strip(options = {}) {
       }
 
       const magicString = new MagicString(code);
-      const endOfLine = /[^\S\r\n]*(?:[\r\n]|$)/y;
+      const endOfLine = /[^\S\r\n\u2028\u2029]*(?:[\r\n\u2028\u2029]|$)/y;
       let edited = false;
 
       function remove(start, end) {
