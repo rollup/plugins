@@ -51,6 +51,21 @@ test('generates named exports', async () => {
   return testBundle(undefined, bundle);
 });
 
+test('generates named exports for a file with a data key', async () => {
+  const bundle = await rollup.rollup({
+    input: 'fixtures/data-key/main.js',
+    plugins: [yaml()]
+  });
+  const { error, module } = await testBundle(null, bundle);
+  expect(error).toBeUndefined();
+  expect(module.exports).toEqual({
+    config: { data: 5, name: 'example', _data: 6 },
+    data: 5,
+    name: 'example',
+    _data: 6
+  });
+});
+
 test('preserves quoted numeric mapping keys in an ES module', async () => {
   const bundle = await rollup.rollup({
     input: 'fixtures/numeric-keys/main.js',
