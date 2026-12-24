@@ -4,6 +4,7 @@ import MagicString from 'magic-string';
 import { createFilter } from '@rollup/pluginutils';
 
 const whitespace = /\s/;
+const whitespaceInLine = /[^\S\r\n]/;
 
 function getName(node) {
   if (node.type === 'Identifier') return node.name;
@@ -76,10 +77,14 @@ export default function strip(options = {}) {
       }
 
       const magicString = new MagicString(code);
+      const endOfLine = /[^\S\r\n]*(?:[\r\n]|$)/y;
       let edited = false;
 
       function remove(start, end) {
-        while (whitespace.test(code[start - 1])) start -= 1;
+        // code on the same line would end up on the previous line, which can end with a comment
+        endOfLine.lastIndex = end;
+        const removable = endOfLine.test(code) ? whitespace : whitespaceInLine;
+        while (removable.test(code[start - 1])) start -= 1;
         magicString.remove(start, end);
       }
 

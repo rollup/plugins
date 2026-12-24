@@ -65,6 +65,15 @@ exports[`function calls without object are replaced with (void 0) 1`] = `
 "
 `;
 
+exports[`keeps the line break when there is code after a removed statement 1`] = `
+"// log first, then call bar
+ bar();
+
+const baz = foo
+ baz();
+"
+`;
+
 exports[`leaves console statements if custom functions are provided 1`] = `
 "foo(123);
 console.error('b');
