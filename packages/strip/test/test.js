@@ -149,6 +149,19 @@ test('function calls without object are replaced with (void 0)', () => {
   compare('functions-direct', { labels: ['unittest'], functions: ['f'] });
 });
 
+test('keeps the line break when there is code after a removed statement', () => {
+  compare('code-on-same-line');
+});
+
+test.each(['\u2028', '\u2029'])(
+  'keeps a unicode line break before a removed statement',
+  (lineBreak) => {
+    const output = transform(`const baz = foo${lineBreak}debugger; baz();`, 'input.js');
+
+    expect(output).toBe(`const baz = foo${lineBreak} baz();`);
+  }
+);
+
 test('reports parse errors with the plain path instead of the attribute-encoded id', () => {
   const filename = path.resolve('test/fixtures/console/input.js');
   const id = `${filename}?attributes=%7B%22type%22%3A%22json%22%7D`;
