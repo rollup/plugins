@@ -108,11 +108,12 @@ function encodeSVG(buffer) {
     encodeURIComponent(
       buffer
         .toString('utf-8')
-        // strip newlines and tabs
-        .replace(/[\n\r]/gim, '')
+        .trim()
+        // replace newlines and tabs, they can separate attributes or coordinates
+        .replace(/[\n\r]+/gim, ' ')
         .replace(/\t/gim, ' ')
         // strip comments
-        .replace(/<!--(.*(?=-->))-->/gim, '')
+        .replace(/<!--.*?-->/gim, '')
         // replace
         .replace(/'/gim, '\\i')
     )
