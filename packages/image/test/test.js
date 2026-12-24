@@ -43,6 +43,17 @@ test('imports an svg, encodes for url', async () => {
   expect(await getCode(bundle)).toMatchSnapshot();
 });
 
+test('imports a multiline svg', async () => {
+  const bundle = await rollup.rollup({
+    input: 'fixtures/multiline.js',
+    plugins: [image()]
+  });
+
+  const code = decodeURIComponent(await getCode(bundle));
+  expect(code).toContain("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'>");
+  expect(code).toContain("<path d='M0,0 20,20'/>");
+});
+
 test('imports an svg for dom, encodes for url', async () => {
   const bundle = await rollup.rollup({
     input: 'fixtures/svg.js',

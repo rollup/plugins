@@ -55,7 +55,7 @@ export default function image(opts = {}) {
       this.addWatchFile(rawId);
       const isSvg = mime === mimeTypes['.svg'];
       const format = isSvg ? 'utf-8' : 'base64';
-      const source = readFileSync(rawId, format).replace(/[\r\n]+/gm, '');
+      const source = readFileSync(rawId, format);
       const dataUri = getDataUri({ format, isSvg, mime, source });
       const code = options.dom ? domTemplate({ dataUri }) : constTemplate({ dataUri });
 

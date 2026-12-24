@@ -66,6 +66,17 @@ test.sequential('inline text files', async () => {
     limit: 10 * 1024
   });
 });
+test.sequential('inline a multiline svg file with comments', async () => {
+  const bundle = await rollup({
+    input: 'fixtures/multiline.js',
+    plugins: [url({ emitFiles: false })]
+  });
+  const { output } = await bundle.generate({ format: 'es' });
+  const code = decodeURIComponent(output[0].code);
+  expect(code).toContain('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">');
+  expect(code).toContain('<path d="M0,0 20,20"/>');
+  expect(code).not.toContain('<!--');
+});
 test.sequential('inline "large" files', async () => {
   await run('svg', {
     limit: 10
