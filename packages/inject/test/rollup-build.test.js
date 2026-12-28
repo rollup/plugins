@@ -5,6 +5,7 @@ const inject = require('..');
 const [rollupMajor] = VERSION.split('.').map(Number);
 
 const modules = {
+  'cli.js': '#!/usr/bin/env node\nconsole.log($);\n',
   'entry.js': 'export default $;',
   'injected.js': "export default 'inject-sentinel-value';"
 };
@@ -22,6 +23,16 @@ test('injects imports in a real build', async () => {
   });
   const { output } = await bundle.generate({ format: 'es' });
   expect(output).toHaveLength(1);
+  expect(output[0].code).toContain('inject-sentinel-value');
+});
+
+test('keeps a hashbang at the start of the file', async () => {
+  const bundle = await rollup({
+    input: 'cli.js',
+    plugins: [modulesPlugin, inject({ $: 'injected.js' })]
+  });
+  const { output } = await bundle.generate({ format: 'es' });
+  expect(output[0].code.startsWith('#!/usr/bin/env node\n')).toBe(true);
   expect(output[0].code).toContain('inject-sentinel-value');
 });
 
