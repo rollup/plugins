@@ -199,7 +199,9 @@ export default function inject(options) {
       }
       const importBlock = Array.from(newImports.values()).join('\n\n');
 
-      magicString.prepend(`${importBlock}\n\n`);
+      // a hashbang is only valid at the start of the file
+      const [hashbang] = code.match(/^(?:#!.*(?:\r\n?|[\n\u2028\u2029]))?/);
+      magicString.appendLeft(hashbang.length, `${importBlock}\n\n`);
 
       return {
         code: magicString.toString(),

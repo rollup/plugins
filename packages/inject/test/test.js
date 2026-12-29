@@ -142,3 +142,17 @@ test('does not inject a module into itself when the id has import attributes', (
 
   expect(output.code).toBe('export default process;');
 });
+
+test.each(['\n', '\r\n', '\r', '\u2028', '\u2029'])(
+  'inserts imports after a hashbang which ends with %j',
+  (lineTerminator) => {
+    const hashbang = `#!/usr/bin/env node${lineTerminator}`;
+    const output = inject({ $: 'jquery' }).transform.call(
+      { parse: (code) => acorn.parse(code, { sourceType: 'module', ecmaVersion: 2023 }) },
+      `${hashbang}$();`,
+      'cli.js'
+    );
+
+    expect(output.code).toBe(`${hashbang}import { default as $ } from 'jquery';\n\n$();`);
+  }
+);
