@@ -588,6 +588,41 @@ test.skipIf(!process.features.require_module)(
   }
 );
 
+test.skipIf(rollupMajor < 3)(
+  'keeps namespace imports distinct from require with compat interop',
+  async () => {
+    const bundle = await rollup({
+      input: '/main.js',
+      external: ['library'],
+      plugins: [
+        commonjs({ esmExternals: true, requireReturnsDefault: 'module.exports' }),
+        loader({
+          '/main.js': `import * as ns from 'library';
+          import value from '/consumer.js';
+          export default [ns, value];`,
+          '/consumer.js': 'module.exports = require("library");'
+        })
+      ]
+    });
+    const code = await getCodeFromBundle(bundle, {
+      compact: true,
+      interop: () => 'compat',
+      paths: { library: 'mapped' }
+    });
+    const result = { exports: {} };
+    const loaded = [];
+    const run = () => 42;
+    new Function('module', 'require', code)(result, (id) => {
+      loaded.push(id);
+      return run;
+    });
+    expect(loaded).toEqual(['mapped']);
+    expect(result.exports[0].default).toBe(run);
+    expect(result.exports[1]).toBe(run);
+    await bundle.close();
+  }
+);
+
 test('selects an own "module.exports" export for ESM externals on a per-module basis', async () => {
   const bundle = await rollup({
     input: '/main.js',

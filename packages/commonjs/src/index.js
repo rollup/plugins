@@ -28,6 +28,7 @@ import {
   getUnknownRequireProxy,
   getExternalBuiltinRequireProxy
 } from './proxies';
+import { getRequireMarker, renderExternalRequires } from './render-external-requires';
 import getResolveId from './resolve-id';
 import { getRequireResolver } from './resolve-require-sources';
 import validateVersion from './rollup-version';
@@ -109,7 +110,6 @@ export default function commonjs(options = {}) {
   const { currentlyResolving, resolveId } = getResolveId(extensions, isPossibleCjsId);
 
   const sourceMap = options.sourceMap !== false;
-  const outputInterop = new WeakMap();
 
   // Initialized in buildStart
   let requireResolver;
@@ -189,17 +189,18 @@ export default function commonjs(options = {}) {
 
     version,
 
-    renderStart({ format, interop }) {
-      if (format === 'cjs') outputInterop.set(this, interop);
-    },
-
-    resolveImportMeta(property, { moduleId, moduleRawId = moduleId }) {
-      if (property !== 'ROLLUP_COMMONJS_INTEROP' || !isWrappedId(moduleRawId, EXTERNAL_SUFFIX)) {
+    resolveImportMeta(property, { format, chunkId, moduleId, moduleRawId = moduleId }) {
+      if (property !== 'ROLLUP_COMMONJS_REQUIRE' || !isWrappedId(moduleRawId, EXTERNAL_SUFFIX)) {
         return null;
       }
-      // A single bundle can generate ES and CommonJS outputs concurrently.
-      const interop = outputInterop.get(this);
-      return interop ? JSON.stringify(interop(unwrapId(moduleRawId, EXTERNAL_SUFFIX))) : 'null';
+      return format === 'cjs' ? JSON.stringify(getRequireMarker(chunkId)) : 'null';
+    },
+
+    renderChunk(code, { fileName }, { format }) {
+      if (format !== 'cjs') return null;
+      const marker = getRequireMarker(fileName);
+      if (!code.includes(JSON.stringify(marker))) return null;
+      return renderExternalRequires(code, this.parse(code), marker, sourceMap);
     },
 
     options(rawOptions) {

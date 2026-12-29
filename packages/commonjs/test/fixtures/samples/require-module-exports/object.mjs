@@ -1,3 +1,3 @@
-const value = { default: 'a property on the value' };
+const value = Object.assign(Object.create(null), { default: 42 });
 
 export { value as 'module.exports' };

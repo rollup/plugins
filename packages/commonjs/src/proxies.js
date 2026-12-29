@@ -7,10 +7,10 @@ export function getUnknownRequireProxy(id, attributes, requireReturnsDefault, ex
     return `export { default } from ${importSource};`;
   }
   const name = getName(id);
-  const interop = external ? ', import.meta.ROLLUP_COMMONJS_INTEROP' : '';
+  const marker = external ? ', import.meta.ROLLUP_COMMONJS_REQUIRE' : '';
   const exported =
     requireReturnsDefault === 'module.exports'
-      ? `import { getModuleExportsFromNamespace } from "${HELPERS_ID}"; export default /*@__PURE__*/getModuleExportsFromNamespace(${name}${interop});`
+      ? `import { getModuleExportsFromNamespace } from "${HELPERS_ID}"; export default /*@__PURE__*/getModuleExportsFromNamespace(${name}${marker});`
       : requireReturnsDefault === 'auto'
       ? `import { getDefaultExportFromNamespaceIfNotNamed } from "${HELPERS_ID}"; export default /*@__PURE__*/getDefaultExportFromNamespaceIfNotNamed(${name});`
       : requireReturnsDefault === 'preferred'
