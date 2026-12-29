@@ -588,9 +588,12 @@ test.skipIf(!process.features.require_module)(
   }
 );
 
-test.skipIf(rollupMajor < 3)(
-  'keeps namespace imports distinct from require with compat interop',
-  async () => {
+test.skipIf(rollupMajor < 3).each([
+  { banner: '', footer: '' },
+  { banner: '(function () {', footer: '}());' }
+])(
+  'keeps namespace imports distinct from require with compat interop (banner: $banner)',
+  async ({ banner, footer }) => {
     const bundle = await rollup({
       input: '/main.js',
       external: ['library'],
@@ -605,6 +608,8 @@ test.skipIf(rollupMajor < 3)(
       ]
     });
     const code = await getCodeFromBundle(bundle, {
+      banner,
+      footer,
       compact: true,
       interop: () => 'compat',
       paths: { library: 'mapped' }

@@ -7,31 +7,38 @@ export const getRequireMarker = (chunkId) => `\0commonjs-require:${chunkId}`;
 // and a user object with a default property can be indistinguishable at runtime.
 // Follow the generated binding back to require(), leaving ESM imports alone.
 export function renderExternalRequires(code, ast, marker, sourceMap) {
-  const required = new Set();
-  const namespaces = new Map();
-  for (const statement of ast.body) {
-    if (statement.type === 'VariableDeclaration') {
-      for (const { id, init } of statement.declarations) {
+  const result = new MagicString(code);
+  // A banner/footer can wrap the entire chunk in a function. Keep each block's
+  // generated bindings separate from identically named variables in user code.
+  const blocks = [];
+  walk(ast, {
+    enter(node) {
+      if (node.type === 'Program' || node.type === 'BlockStatement') {
+        blocks.push(new Map());
+      }
+      const bindings = blocks[blocks.length - 1];
+      if (node.type === 'VariableDeclarator') {
+        const { id, init } = node;
         if (init?.type === 'CallExpression' && init.arguments.length === 1) {
           const [argument] = init.arguments;
           if (init.callee.name === 'require') {
-            required.add(id.name);
-          } else if (required.has(argument.name)) {
-            namespaces.set(id.name, argument.name);
+            bindings.set(id.name, id.name);
+          } else if (bindings.has(argument.name)) {
+            bindings.set(id.name, bindings.get(argument.name));
           }
         }
       }
-    }
-  }
-  const result = new MagicString(code);
-  walk(ast, {
-    enter(node) {
       if (node.type === 'CallExpression' && node.arguments[1]?.value === marker) {
         const [namespace, flag] = node.arguments;
-        const binding = namespaces.get(namespace.name);
-        if (binding) result.overwrite(namespace.start, namespace.end, binding);
+        const binding = bindings.get(namespace.name);
+        if (binding && binding !== namespace.name) {
+          result.overwrite(namespace.start, namespace.end, binding);
+        }
         result.overwrite(flag.start, flag.end, 'true');
       }
+    },
+    leave(node) {
+      if (node.type === 'Program' || node.type === 'BlockStatement') blocks.pop();
     }
   });
   return { code: result.toString(), map: sourceMap ? result.generateMap({ hires: true }) : null };
