@@ -26,7 +26,8 @@ test('injects imports in a real build', async () => {
   expect(output[0].code).toContain('inject-sentinel-value');
 });
 
-test('keeps a hashbang at the start of the file', async () => {
+// older versions of Rollup remove the hashbang
+test.skipIf(rollupMajor < 3)('keeps a hashbang at the start of the file', async () => {
   const bundle = await rollup({
     input: 'cli.js',
     plugins: [modulesPlugin, inject({ $: 'injected.js' })]
