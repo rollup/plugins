@@ -1,5 +1,6 @@
 /* eslint-disable line-comment-position, no-new-func, no-undefined */
 
+const { createRequire } = require('module');
 const os = require('os');
 const path = require('path');
 
@@ -553,6 +554,40 @@ test.skipIf(rollupMajor < 3 || (rollupMajor === 3 && rollupMinor < 9)).each([fal
   }
 );
 
+test.skipIf(!process.features.require_module)(
+  'preserves the value returned by Node when requiring an external ES module',
+  async () => {
+    const dir = path.resolve(__dirname, 'fixtures/samples/require-module-exports');
+    const run = path.join(dir, 'run.mjs');
+    const object = path.join(dir, 'object.mjs');
+    const nodeRequire = createRequire(__filename);
+    const bundle = await rollup({
+      input: '/main.js',
+      makeAbsoluteExternalsRelative: false,
+      external: [run, object],
+      plugins: [
+        commonjs({ esmExternals: true, requireReturnsDefault: 'module.exports' }),
+        loader({
+          '/main.js': `module.exports = [require(${JSON.stringify(run)}), require(${JSON.stringify(
+            object
+          )})];`
+        })
+      ]
+    });
+    const modes = [undefined, 'auto', 'esModule', ...(rollupMajor >= 3 ? ['compat'] : [])];
+    const outputs = await Promise.all(
+      modes.map((interop) => getCodeFromBundle(bundle, { interop }))
+    );
+    for (const code of outputs) {
+      const result = { exports: {} };
+      new Function('module', 'require', code)(result, nodeRequire);
+      expect(result.exports[0]()).toBe(42);
+      expect(result.exports[1]).toBe(nodeRequire(object));
+    }
+    await bundle.close();
+  }
+);
+
 test('selects an own "module.exports" export for ESM externals on a per-module basis', async () => {
   const bundle = await rollup({
     input: '/main.js',
@@ -568,13 +603,18 @@ test('selects an own "module.exports" export for ESM externals on a per-module b
       })
     ]
   });
-  const explicit = { __esModule: true, default: 42, 'module.exports': undefined };
-  const ordinary = { __esModule: true, default: 'other' };
-  const result = await executeBundle(bundle, avaAssertions, {
-    context: { require: (id) => (id === 'ordinary' ? ordinary : explicit) }
+  const asModule = (source) => `data:text/javascript,${encodeURIComponent(source)}`;
+  const explicit = asModule(
+    'const value = undefined; export {value as "module.exports"}; export default 42;'
+  );
+  const code = await getCodeFromBundle(bundle, {
+    format: 'es',
+    paths: { explicit, ordinary: asModule('export default "other";'), untouched: explicit }
   });
-  expect(result.error).toBe(undefined);
-  expect(result.exports).toEqual([undefined, ordinary, explicit]);
+  const result = await import(/* @vite-ignore */ asModule(code));
+  expect(result.default[0]).toBe(undefined);
+  expect(result.default[1].default).toBe('other');
+  expect({ ...result.default[2] }).toStrictEqual({ default: 42, 'module.exports': undefined });
   await bundle.close();
 });
 

@@ -109,6 +109,7 @@ export default function commonjs(options = {}) {
   const { currentlyResolving, resolveId } = getResolveId(extensions, isPossibleCjsId);
 
   const sourceMap = options.sourceMap !== false;
+  const outputInterop = new WeakMap();
 
   // Initialized in buildStart
   let requireResolver;
@@ -187,6 +188,19 @@ export default function commonjs(options = {}) {
     name: PLUGIN_NAME,
 
     version,
+
+    renderStart({ format, interop }) {
+      if (format === 'cjs') outputInterop.set(this, interop);
+    },
+
+    resolveImportMeta(property, { moduleId, moduleRawId = moduleId }) {
+      if (property !== 'ROLLUP_COMMONJS_INTEROP' || !isWrappedId(moduleRawId, EXTERNAL_SUFFIX)) {
+        return null;
+      }
+      // A single bundle can generate ES and CommonJS outputs concurrently.
+      const interop = outputInterop.get(this);
+      return interop ? JSON.stringify(interop(unwrapId(moduleRawId, EXTERNAL_SUFFIX))) : 'null';
+    },
 
     options(rawOptions) {
       // We inject the resolver in the beginning so that "catch-all-resolver" like node-resolver
@@ -277,7 +291,8 @@ export default function commonjs(options = {}) {
         return getUnknownRequireProxy(
           actualId,
           attributes,
-          isEsmExternal(actualId) ? getRequireReturnsDefault(actualId) : true
+          isEsmExternal(actualId) ? getRequireReturnsDefault(actualId) : true,
+          true
         );
       }
 

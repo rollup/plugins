@@ -37,8 +37,15 @@ export function getDefaultExportFromNamespaceIfPresent (n) {
 	return n && Object.prototype.hasOwnProperty.call(n, 'default') ? n['default'] : n;
 }
 
-export function getModuleExportsFromNamespace (n) {
-	return n && Object.prototype.hasOwnProperty.call(n, 'module.exports') ? n['module.exports'] : n;
+export function getModuleExportsFromNamespace (n, interop) {
+	if (interop == null) return n && Object.prototype.hasOwnProperty.call(n, 'module.exports') ? n['module.exports'] : n;
+	// Node already selected the export. Undo only Rollup's namespace wrapper.
+	if (interop === 'esModule' || interop === false) return n;
+	if (interop === 'auto' || interop === true) return n.__esModule ? n : n['default'];
+	// In compat mode an object with a default property is passed through.
+	// Rollup creates its own namespace wrappers with a null prototype.
+	if (interop === 'compat' && (Object.getPrototypeOf(n) !== null || n.__esModule)) return n;
+	return n['default'];
 }
 
 export function getDefaultExportFromNamespaceIfNotNamed (n) {

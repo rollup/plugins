@@ -1,15 +1,16 @@
 import { HELPERS_ID, IS_WRAPPED_COMMONJS } from './helpers';
 import { capitalize, getImportSource, getName } from './utils';
 
-export function getUnknownRequireProxy(id, attributes, requireReturnsDefault) {
+export function getUnknownRequireProxy(id, attributes, requireReturnsDefault, external = false) {
   const importSource = getImportSource(id, attributes);
   if (requireReturnsDefault === true || id.endsWith('.json') || attributes?.type === 'json') {
     return `export { default } from ${importSource};`;
   }
   const name = getName(id);
+  const interop = external ? ', import.meta.ROLLUP_COMMONJS_INTEROP' : '';
   const exported =
     requireReturnsDefault === 'module.exports'
-      ? `import { getModuleExportsFromNamespace } from "${HELPERS_ID}"; export default /*@__PURE__*/getModuleExportsFromNamespace(${name});`
+      ? `import { getModuleExportsFromNamespace } from "${HELPERS_ID}"; export default /*@__PURE__*/getModuleExportsFromNamespace(${name}${interop});`
       : requireReturnsDefault === 'auto'
       ? `import { getDefaultExportFromNamespaceIfNotNamed } from "${HELPERS_ID}"; export default /*@__PURE__*/getDefaultExportFromNamespaceIfNotNamed(${name});`
       : requireReturnsDefault === 'preferred'
