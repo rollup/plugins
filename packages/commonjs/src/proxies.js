@@ -8,7 +8,9 @@ export function getUnknownRequireProxy(id, attributes, requireReturnsDefault) {
   }
   const name = getName(id);
   const exported =
-    requireReturnsDefault === 'auto'
+    requireReturnsDefault === 'module.exports'
+      ? `import { getModuleExportsFromNamespace } from "${HELPERS_ID}"; export default /*@__PURE__*/getModuleExportsFromNamespace(${name});`
+      : requireReturnsDefault === 'auto'
       ? `import { getDefaultExportFromNamespaceIfNotNamed } from "${HELPERS_ID}"; export default /*@__PURE__*/getDefaultExportFromNamespaceIfNotNamed(${name});`
       : requireReturnsDefault === 'preferred'
       ? `import { getDefaultExportFromNamespaceIfPresent } from "${HELPERS_ID}"; export default /*@__PURE__*/getDefaultExportFromNamespaceIfPresent(${name});`
@@ -23,7 +25,8 @@ export async function getStaticRequireProxy(id, attributes, requireReturnsDefaul
   const {
     meta: { commonjs: commonjsMeta }
   } = await loadModule(attributes ? { id, attributes } : { id });
-  if (!commonjsMeta) {
+  // Check the resolved namespace so that export * chains work as well.
+  if (!commonjsMeta || (!commonjsMeta.isCommonJS && requireReturnsDefault === 'module.exports')) {
     return getUnknownRequireProxy(id, attributes, requireReturnsDefault);
   }
   const importSource = getImportSource(id, attributes);

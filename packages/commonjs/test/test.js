@@ -528,6 +528,56 @@ test('creates an error with a code frame when parsing fails', async () => {
   }
 });
 
+// Rollup 3.9 added support for string-literal export names.
+test.skipIf(rollupMajor < 3 || (rollupMajor === 3 && rollupMinor < 9)).each([false, true])(
+  'can require an explicit "module.exports" re-export (strictRequires: %s)',
+  async (strictRequires) => {
+    const bundle = await rollup({
+      input: '/main.js',
+      plugins: [
+        commonjs({ strictRequires, requireReturnsDefault: 'module.exports' }),
+        loader({
+          '/main.js':
+            'module.exports = [require("/dep.js"), require("/ordinary.js"), require("/cjs.js")];',
+          '/dep.js': 'export * from "/value.js"; export default "other";',
+          '/value.js': 'const value = false; export { value as "module.exports" };',
+          '/ordinary.js': 'export default 42; export const named = 1;',
+          '/cjs.js': 'module.exports = { "module.exports": 123 };'
+        })
+      ]
+    });
+    const result = await executeBundle(bundle);
+    expect(result.error).toBe(undefined);
+    expect(result.exports).toEqual([false, { default: 42, named: 1 }, { 'module.exports': 123 }]);
+    await bundle.close();
+  }
+);
+
+test('selects an own "module.exports" export for ESM externals on a per-module basis', async () => {
+  const bundle = await rollup({
+    input: '/main.js',
+    external: ['explicit', 'ordinary', 'untouched'],
+    plugins: [
+      commonjs({
+        esmExternals: true,
+        requireReturnsDefault: (id) => (id === 'untouched' ? 'namespace' : 'module.exports')
+      }),
+      loader({
+        '/main.js':
+          'module.exports = [require("explicit"), require("ordinary"), require("untouched")];'
+      })
+    ]
+  });
+  const explicit = { __esModule: true, default: 42, 'module.exports': undefined };
+  const ordinary = { __esModule: true, default: 'other' };
+  const result = await executeBundle(bundle, avaAssertions, {
+    context: { require: (id) => (id === 'ordinary' ? ordinary : explicit) }
+  });
+  expect(result.error).toBe(undefined);
+  expect(result.exports).toEqual([undefined, ordinary, explicit]);
+  await bundle.close();
+});
+
 // Virtual modules are treated as "requireReturnsDefault: 'always'" to avoid interop
 test('ignores virtual modules', async () => {
   const bundle = await rollup({

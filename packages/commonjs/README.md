@@ -277,7 +277,7 @@ Controls what is the default export when importing a CommonJS file from an ES mo
 
 ### `requireReturnsDefault`
 
-Type: `boolean | "namespace" | "auto" | "preferred" | ((id: string) => boolean | "auto" | "preferred")`<br>
+Type: `boolean | "namespace" | "auto" | "preferred" | "module.exports" | ((id: string) => boolean | "namespace" | "auto" | "preferred" | "module.exports")`<br>
 Default: `false`
 
 Controls what is returned when requiring an ES module from a CommonJS file. When using the `esmExternals` option, this will also apply to external modules. By default, this plugin will render those imports as namespace imports, i.e.
@@ -290,8 +290,9 @@ const foo = require('foo');
 import * as foo from 'foo';
 ```
 
-This is in line with how other bundlers handle this situation and is also the most likely behaviour in case Node should ever support this. However there are some situations where this may not be desired:
+There are some situations where this may not be desired:
 
+- An ES module uses the [Node.js `"module.exports"` export](https://nodejs.org/api/modules.html#loading-ecmascript-modules-using-require) to provide a specific value to CommonJS consumers.
 - There is code in an external dependency that cannot be changed where a `require` statement expects the default export to be returned from an ES module.
 - If the imported module is in the same bundle, Rollup will generate a namespace object for the imported module which can increase bundle size unnecessarily:
 
@@ -373,6 +374,18 @@ For these situations, you can change Rollup's behaviour either globally or per m
   import * as dep from 'dep';
 
   console.log(dep);
+  ```
+
+- `"module.exports"`: If an ES module exports a binding named `"module.exports"`, `require()` returns its value, even if it is `undefined`. Otherwise it returns the namespace as with `"namespace"`. Bundling a string-literal export name requires Rollup 3.9 or later. This option also works for re-exports and for external ES modules when `esmExternals` is enabled.
+
+  ```js
+  // library.mjs
+  export const name = 'example';
+  export function run() {}
+  export { run as 'module.exports' };
+
+  // main.cjs
+  const execute = require('./library.mjs'); // the run function
   ```
 
 - `"auto"`: This is complementary to how [`output.exports`](https://rollupjs.org/guide/en/#outputexports): `"auto"` works in Rollup: If a module has a default export and no named exports, requiring that module returns the default export. In all other cases, the namespace is returned. For external dependencies when using `esmExternals: true`, a corresponding interop helper is added:

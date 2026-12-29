@@ -1,7 +1,7 @@
 import type { FilterPattern } from '@rollup/pluginutils';
 import type { Plugin } from 'rollup';
 
-type RequireReturnsDefaultOption = boolean | 'auto' | 'preferred' | 'namespace';
+type RequireReturnsDefaultOption = boolean | 'auto' | 'preferred' | 'namespace' | 'module.exports';
 type DefaultIsModuleExportsOption = boolean | 'auto';
 
 interface RollupCommonJSOptions {
@@ -171,6 +171,9 @@ interface RollupCommonJSOptions {
    *   namespace, but the plugin does not add the `__esModule` marker and thus
    *   creates more efficient code. For external dependencies when using
    *   `esmExternals: true`, no additional interop code is generated.
+   * - `"module.exports"`: Return the value of an explicit `"module.exports"`
+   *   export, including re-exports. Otherwise return the namespace as with
+   *   `"namespace"`. Applies to external ES modules with `esmExternals: true`.
    * - `"auto"`: This is complementary to how `output.exports: "auto"` works in
    *   Rollup: If a module has a default export and no named exports, requiring
    *   that module returns the default export. In all other cases, the namespace

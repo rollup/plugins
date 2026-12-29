@@ -9,6 +9,8 @@ const config: RollupOptions = {
     format: 'iife'
   },
   plugins: [
+    commonjs({ requireReturnsDefault: 'module.exports' }),
+    commonjs({ requireReturnsDefault: (id) => (id === 'dep' ? 'module.exports' : 'namespace') }),
     commonjs({
       include: 'node_modules/**',
       esmExternals: ['foo', 'bar'],
