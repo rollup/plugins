@@ -37,6 +37,11 @@ export function getDefaultExportFromNamespaceIfPresent (n) {
 	return n && Object.prototype.hasOwnProperty.call(n, 'default') ? n['default'] : n;
 }
 
+export function getModuleExportsFromNamespace (n, required) {
+	if (required) return n;
+	return n && Object.prototype.hasOwnProperty.call(n, 'module.exports') ? n['module.exports'] : n;
+}
+
 export function getDefaultExportFromNamespaceIfNotNamed (n) {
 	return n && Object.prototype.hasOwnProperty.call(n, 'default') && Object.keys(n).length === 1 ? n['default'] : n;
 }

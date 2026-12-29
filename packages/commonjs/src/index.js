@@ -28,6 +28,7 @@ import {
   getUnknownRequireProxy,
   getExternalBuiltinRequireProxy
 } from './proxies';
+import { getRequireMarker, renderExternalRequires } from './render-external-requires';
 import getResolveId from './resolve-id';
 import { getRequireResolver } from './resolve-require-sources';
 import validateVersion from './rollup-version';
@@ -188,6 +189,20 @@ export default function commonjs(options = {}) {
 
     version,
 
+    resolveImportMeta(property, { format, chunkId, moduleId, moduleRawId = moduleId }) {
+      if (property !== 'ROLLUP_COMMONJS_REQUIRE' || !isWrappedId(moduleRawId, EXTERNAL_SUFFIX)) {
+        return null;
+      }
+      return format === 'cjs' ? JSON.stringify(getRequireMarker(chunkId)) : 'null';
+    },
+
+    renderChunk(code, { fileName }, { format }) {
+      if (format !== 'cjs') return null;
+      const marker = getRequireMarker(fileName);
+      if (!code.includes(JSON.stringify(marker))) return null;
+      return renderExternalRequires(code, this.parse(code), marker, sourceMap);
+    },
+
     options(rawOptions) {
       // We inject the resolver in the beginning so that "catch-all-resolver" like node-resolver
       // do not prevent our plugin from resolving entry points ot proxies.
@@ -277,7 +292,8 @@ export default function commonjs(options = {}) {
         return getUnknownRequireProxy(
           actualId,
           attributes,
-          isEsmExternal(actualId) ? getRequireReturnsDefault(actualId) : true
+          isEsmExternal(actualId) ? getRequireReturnsDefault(actualId) : true,
+          true
         );
       }
 

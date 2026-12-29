@@ -1,5 +1,6 @@
 /* eslint-disable line-comment-position, no-new-func, no-undefined */
 
+const { createRequire } = require('module');
 const os = require('os');
 const path = require('path');
 
@@ -526,6 +527,135 @@ test('creates an error with a code frame when parsing fails', async () => {
                         ^`
     );
   }
+});
+
+// Rollup 3.9 added support for string-literal export names.
+test.skipIf(rollupMajor < 3 || (rollupMajor === 3 && rollupMinor < 9)).each([false, true])(
+  'can require an explicit "module.exports" re-export (strictRequires: %s)',
+  async (strictRequires) => {
+    const bundle = await rollup({
+      input: '/main.js',
+      plugins: [
+        commonjs({ strictRequires, requireReturnsDefault: 'module.exports' }),
+        loader({
+          '/main.js':
+            'module.exports = [require("/dep.js"), require("/ordinary.js"), require("/cjs.js")];',
+          '/dep.js': 'export * from "/value.js"; export default "other";',
+          '/value.js': 'const value = false; export { value as "module.exports" };',
+          '/ordinary.js': 'export default 42; export const named = 1;',
+          '/cjs.js': 'module.exports = { "module.exports": 123 };'
+        })
+      ]
+    });
+    const result = await executeBundle(bundle);
+    expect(result.error).toBe(undefined);
+    expect(result.exports).toEqual([false, { default: 42, named: 1 }, { 'module.exports': 123 }]);
+    await bundle.close();
+  }
+);
+
+test.skipIf(!process.features.require_module)(
+  'preserves the value returned by Node when requiring an external ES module',
+  async () => {
+    const dir = path.resolve(__dirname, 'fixtures/samples/require-module-exports');
+    const run = path.join(dir, 'run.mjs');
+    const object = path.join(dir, 'object.mjs');
+    const nodeRequire = createRequire(__filename);
+    const bundle = await rollup({
+      input: '/main.js',
+      makeAbsoluteExternalsRelative: false,
+      external: [run, object],
+      plugins: [
+        commonjs({ esmExternals: true, requireReturnsDefault: 'module.exports' }),
+        loader({
+          '/main.js': `module.exports = [require(${JSON.stringify(run)}), require(${JSON.stringify(
+            object
+          )})];`
+        })
+      ]
+    });
+    const modes = [undefined, 'auto', 'esModule', ...(rollupMajor >= 3 ? ['compat'] : [])];
+    const outputs = await Promise.all(
+      modes.map((interop) => getCodeFromBundle(bundle, { interop }))
+    );
+    for (const code of outputs) {
+      const result = { exports: {} };
+      new Function('module', 'require', code)(result, nodeRequire);
+      expect(result.exports[0]()).toBe(42);
+      expect(result.exports[1]).toBe(nodeRequire(object));
+    }
+    await bundle.close();
+  }
+);
+
+test.skipIf(rollupMajor < 3).each([
+  { banner: '', footer: '' },
+  { banner: '(function () {', footer: '}());' }
+])(
+  'keeps namespace imports distinct from require with compat interop (banner: $banner)',
+  async ({ banner, footer }) => {
+    const bundle = await rollup({
+      input: '/main.js',
+      external: ['library'],
+      plugins: [
+        commonjs({ esmExternals: true, requireReturnsDefault: 'module.exports' }),
+        loader({
+          '/main.js': `import * as ns from 'library';
+          import value from '/consumer.js';
+          export default [ns, value];`,
+          '/consumer.js': 'module.exports = require("library");'
+        })
+      ]
+    });
+    const code = await getCodeFromBundle(bundle, {
+      banner,
+      footer,
+      compact: true,
+      interop: () => 'compat',
+      paths: { library: 'mapped' }
+    });
+    const result = { exports: {} };
+    const loaded = [];
+    const run = () => 42;
+    new Function('module', 'require', code)(result, (id) => {
+      loaded.push(id);
+      return run;
+    });
+    expect(loaded).toEqual(['mapped']);
+    expect(result.exports[0].default).toBe(run);
+    expect(result.exports[1]).toBe(run);
+    await bundle.close();
+  }
+);
+
+test('selects an own "module.exports" export for ESM externals on a per-module basis', async () => {
+  const bundle = await rollup({
+    input: '/main.js',
+    external: ['explicit', 'ordinary', 'untouched'],
+    plugins: [
+      commonjs({
+        esmExternals: true,
+        requireReturnsDefault: (id) => (id === 'untouched' ? 'namespace' : 'module.exports')
+      }),
+      loader({
+        '/main.js':
+          'module.exports = [require("explicit"), require("ordinary"), require("untouched")];'
+      })
+    ]
+  });
+  const asModule = (source) => `data:text/javascript,${encodeURIComponent(source)}`;
+  const explicit = asModule(
+    'const value = undefined; export {value as "module.exports"}; export default 42;'
+  );
+  const code = await getCodeFromBundle(bundle, {
+    format: 'es',
+    paths: { explicit, ordinary: asModule('export default "other";'), untouched: explicit }
+  });
+  const result = await import(/* @vite-ignore */ asModule(code));
+  expect(result.default[0]).toBe(undefined);
+  expect(result.default[1].default).toBe('other');
+  expect({ ...result.default[2] }).toStrictEqual({ default: 42, 'module.exports': undefined });
+  await bundle.close();
 });
 
 // Virtual modules are treated as "requireReturnsDefault: 'always'" to avoid interop
