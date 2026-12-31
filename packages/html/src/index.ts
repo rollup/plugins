@@ -28,6 +28,7 @@ export const makeHtmlAttributes = (attributes: Record<string, any>): string => {
 
 const defaultTemplate = async ({
   attributes,
+  bundle,
   files,
   meta,
   publicPath,
@@ -35,7 +36,7 @@ const defaultTemplate = async ({
   addScriptsToHead
 }: RollupHtmlTemplateOptions) => {
   // Only directly <script>-load entry chunks; others are loaded indirectly
-  let scripts = (files.js || [])
+  let scripts = Object.values(bundle)
     .filter((file) => file.type === 'chunk' && file.isEntry)
     .map((file) => {
       const attrs = makeHtmlAttributes(attributes.script);
