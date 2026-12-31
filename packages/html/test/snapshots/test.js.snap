@@ -123,7 +123,7 @@ exports[`css 1`] = `
     <link href="joker.css" rel="stylesheet">
   </head>
   <body>
-    <script src="joker.js" type="module"></script>
+    <script src="joker.js"></script>
   </body>
 </html>",
   },
@@ -296,7 +296,7 @@ exports[`imports 1`] = `
     
   </head>
   <body>
-    <script src="robin.js" type="module"></script>
+    <script src="robin.js"></script>
   </body>
 </html>",
   },
@@ -453,7 +453,7 @@ exports[`unsupported output format 1`] = `
     
   </head>
   <body>
-    <script src="batman.js" type="module"></script>
+    <script src="batman.js"></script>
   </body>
 </html>",
   },

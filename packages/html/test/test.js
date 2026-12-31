@@ -74,6 +74,45 @@ test.sequential('esm', async () => {
   );
   expect(code).toMatchSnapshot();
 });
+test.sequential.each([
+  ['defaults', undefined, ''],
+  ['custom attributes', { script: { defer: true } }, ' defer="true"']
+])('script attributes stay local to each output and instance: %s', async (_, attributes, attrs) => {
+  const originalAttributes = attributes && JSON.parse(JSON.stringify(attributes));
+  const options = attributes ? { attributes } : undefined;
+  const bundle = await rollup({ input: 'batman.js', plugins: [html(options)] });
+  const script = async (currentBundle, format) => {
+    const files = await getCode(currentBundle, { dir: 'output', format }, true);
+    return files
+      .find((file) => file.fileName === 'index.html')
+      .source.match(/<script[^>]*><\/script>/)[0];
+  };
+  const es = await script(bundle, 'es');
+  const iife = await script(bundle, 'iife');
+  const independentBundle = await rollup({ input: 'batman.js', plugins: [html(options)] });
+  const independentIife = await script(independentBundle, 'iife');
+
+  expect(es).toBe(`<script src="batman.js"${attrs} type="module"></script>`);
+  expect(iife).toBe(`<script src="batman.js"${attrs}></script>`);
+  expect(independentIife).toBe(`<script src="batman.js"${attrs}></script>`);
+  expect(attributes).toEqual(originalAttributes);
+});
+test.sequential(
+  'preserves explicit script type for classic output and forces module for ES',
+  async () => {
+    const attributes = { script: { type: 'text/javascript', defer: true } };
+    const bundle = await rollup({ input: 'batman.js', plugins: [html({ attributes })] });
+    const es = await getCode(bundle, { format: 'es' }, true);
+    const iife = await getCode(bundle, { format: 'iife' }, true);
+    expect(es.find((file) => file.fileName === 'index.html').source).toContain(
+      '<script src="batman.js" type="module" defer="true"></script>'
+    );
+    expect(iife.find((file) => file.fileName === 'index.html').source).toContain(
+      '<script src="batman.js" type="text/javascript" defer="true"></script>'
+    );
+    expect(attributes).toEqual({ script: { type: 'text/javascript', defer: true } });
+  }
+);
 test.sequential('unsupported output format', async () => {
   const warnings = [];
   const bundle = await rollup({
