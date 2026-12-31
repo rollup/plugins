@@ -117,15 +117,14 @@ export default function html(opts: RollupHtmlOptions = {}): Plugin {
         );
       }
 
-      if (output.format === 'es') {
-        attributes.script = Object.assign({}, attributes.script, {
-          type: 'module'
-        });
-      }
+      const outputAttributes =
+        output.format === 'es'
+          ? { ...attributes, script: { ...attributes.script, type: 'module' } }
+          : attributes;
 
       const files = getFiles(bundle);
       const source = await template({
-        attributes,
+        attributes: outputAttributes,
         addScriptsToHead,
         bundle,
         files,
