@@ -30,7 +30,15 @@ const createFilter: CreateFilter = function createFilter(include?, exclude?, opt
 
   const getMatcher = (id: string | RegExp) => {
     if (id instanceof RegExp) {
-      return id;
+      if (!id.global && !id.sticky) return id;
+
+      const matcher = new RegExp(id.source, id.flags);
+      return {
+        test: (what: string) => {
+          matcher.lastIndex = 0;
+          return matcher.test(what);
+        }
+      };
     }
 
     // Compiling a pattern costs far more than matching against it, so only recompile when the cwd it resolves against changes
@@ -70,17 +78,11 @@ const createFilter: CreateFilter = function createFilter(include?, exclude?, opt
 
     for (let i = 0; i < excludeMatchers.length; ++i) {
       const matcher = excludeMatchers[i];
-      if (matcher instanceof RegExp) {
-        matcher.lastIndex = 0;
-      }
       if (matcher.test(pathId)) return false;
     }
 
     for (let i = 0; i < includeMatchers.length; ++i) {
       const matcher = includeMatchers[i];
-      if (matcher instanceof RegExp) {
-        matcher.lastIndex = 0;
-      }
       if (matcher.test(pathId)) return true;
     }
 

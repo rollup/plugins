@@ -108,6 +108,35 @@ test('includes with regexp', () => {
   expect(filter(resolve('a/b.jsx'))).toBeFalsy();
 });
 
+test('accepts frozen stateless include patterns', () => {
+  const filter = createFilter(Object.freeze(/\.js$/));
+
+  expect(filter('a.js')).toBeTruthy();
+  expect(filter('a.jsx')).toBeFalsy();
+});
+
+test('starts frozen sticky exclude patterns at the beginning on each call', () => {
+  const filter = createFilter(null, Object.freeze(/skip/y));
+
+  expect(filter('skip.js')).toBeFalsy();
+  expect(filter('keep/skip.js')).toBeTruthy();
+  expect(filter('skip.ts')).toBeFalsy();
+});
+
+test('leaves the cursor of a reused global pattern untouched', () => {
+  const matcher = /\.js$/g;
+  matcher.lastIndex = 6;
+  const include = createFilter(matcher);
+  const exclude = createFilter(null, matcher);
+
+  expect(include('a.js')).toBeTruthy();
+  expect(exclude('a.js')).toBeFalsy();
+  expect(include('a.ts')).toBeFalsy();
+  expect(exclude('a.ts')).toBeTruthy();
+  expect(include('a.js')).toBeTruthy();
+  expect(matcher.lastIndex).toBe(6);
+});
+
 test('excludes with regexp', () => {
   const filter = createFilter(['a/!(b)/c', /\.js$/], /\.js$/);
   expect(filter(resolve('a/d/c'))).toBeTruthy();
