@@ -154,6 +154,52 @@ test.sequential('dynamic_imports_not_loaded', async () => {
   );
   expect(code).toMatchSnapshot();
 });
+test.sequential('mjs entry is loaded without dynamic chunks', async () => {
+  const bundle = await rollup({
+    input: { entry: 'catwoman.js' },
+    plugins: [html({ publicPath: '/assets/', attributes: { script: { defer: true } } })]
+  });
+  const { output: files } = await bundle.generate({
+    dir: 'output',
+    format: 'es',
+    entryFileNames: '[name].mjs',
+    chunkFileNames: 'lazy.mjs'
+  });
+  expect(
+    files
+      .filter((file) => file.type === 'chunk')
+      .map(({ fileName, isEntry }) => [fileName, isEntry])
+  ).toEqual([
+    ['entry.mjs', true],
+    ['lazy.mjs', false]
+  ]);
+  const page = files.find((file) => file.fileName === 'index.html').source;
+  expect(page.match(/<script\b[^>]*><\/script>/g)).toEqual([
+    '<script src="/assets/entry.mjs" defer="true" type="module"></script>'
+  ]);
+});
+test.sequential('custom templates receive files grouped by extension', async () => {
+  let groups;
+  const bundle = await rollup({
+    input: { entry: 'catwoman.js' },
+    plugins: [
+      html({
+        template: ({ files }) => {
+          groups = files;
+          return '';
+        }
+      })
+    ]
+  });
+  await bundle.generate({
+    dir: 'output',
+    format: 'es',
+    entryFileNames: '[name].mjs',
+    chunkFileNames: 'lazy.js'
+  });
+  expect(groups.mjs.map((file) => file.fileName)).toEqual(['entry.mjs']);
+  expect(groups.js.map((file) => file.fileName)).toEqual(['lazy.js']);
+});
 test.sequential('template', async () => {
   const bundle = await rollup({
     input: 'batman.js',
