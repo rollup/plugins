@@ -1,3 +1,4 @@
+import { unescape as decodePayload } from 'querystring';
 import { URL } from 'url';
 
 import type { Plugin, RollupError } from 'rollup';
@@ -36,7 +37,8 @@ export default function dataUri(): Plugin {
 
       if (Object.values(mimeTypes).includes(mime as string) && data) {
         const base64 = format && /base64/i.test(format.substring(1));
-        const content = base64 ? Buffer.from(data, 'base64').toString('utf-8') : data;
+        const decoded = decodePayload(data);
+        const content = base64 ? Buffer.from(decoded, 'base64').toString('utf-8') : decoded;
 
         resolved[id] = { mime, content };
 
