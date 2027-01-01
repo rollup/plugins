@@ -6,7 +6,7 @@ import { rollup, VERSION } from 'rollup';
 
 import dataUri from 'current-package';
 
-import { testBundle } from '../../../util/test.js';
+import { evaluateBundle, testBundle } from '../../../util/test.js';
 
 const DIRNAME = fileURLToPath(new URL('./fixtures', import.meta.url));
 const [rollupMajor] = VERSION.split('.').map(Number);
@@ -28,6 +28,15 @@ test('import', async () => {
   });
   const { code } = await testBundle(undefined, bundle);
   expect(code).toMatchSnapshot();
+});
+
+test.each([
+  ['data:application/json,%22caf%C3%A9%23+%2525%22', 'café#+%25'],
+  ['data:text/javascript,export%20default%20%22100% off%22%3B', '100% off'],
+  ['data:application/json;base64,%49%6D%39%72%49%67%3D%3D', 'ok']
+])('decodes the data URL payload: %s', async (input, expected) => {
+  const bundle = await rollup({ input, plugins: [dataUri()] });
+  expect(await evaluateBundle(bundle)).toBe(expected);
 });
 
 test('bad json', async () => {
