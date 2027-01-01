@@ -83,4 +83,4 @@ console.log(batman);
 
 ## License
 
-[MIT](LICENSE)
+[MIT](/LICENSE)
